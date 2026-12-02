@@ -19,6 +19,8 @@ import { useEffect, useState } from 'react';
 
 interface TvlResponse {
   asOf: string;
+  complete: boolean;
+  warnings: string[];
   etxUsd: number | null;
   tvl: {
     etx: number;
@@ -44,7 +46,10 @@ export function useLiveTvl(): State {
         const res = await fetch('/api/v1/tvl', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as TvlResponse;
-        if (!cancelled) setState({ status: 'ready', data, stale: false });
+        const age = Date.now() - Date.parse(data.asOf);
+        if (!cancelled) {
+          setState({ status: 'ready', data, stale: !Number.isFinite(age) || age > 60_000 });
+        }
       } catch (err) {
         if (cancelled) return;
         // On a refresh failure, keep showing the last good number but flag
@@ -117,20 +122,17 @@ export function TvlBanner(props: { className?: string }) {
         <div className="text-xs font-semibold uppercase tracking-widest text-emerald-300/80">
           Total Value Locked
         </div>
-        <div className="mt-2 text-sm text-red-300/80">
-          Couldn&apos;t load TVL: {state.error}
-        </div>
+        <div className="mt-2 text-sm text-red-300/80">Couldn&apos;t load TVL: {state.error}</div>
       </div>
     );
   }
 
   const { data, stale } = state;
+  const partial = data.complete === false;
   const headline =
     data.tvl.usd !== null ? formatUsdHeadline(data.tvl.usd) : formatEtxAmount(data.tvl.etx);
   const sub =
-    data.tvl.usd !== null
-      ? formatEtxAmount(data.tvl.etx)
-      : 'USD unavailable (oracle offline)';
+    data.tvl.usd !== null ? formatEtxAmount(data.tvl.etx) : 'USD unavailable (oracle offline)';
 
   return (
     <div className={`${shell} ${props.className ?? ''}`}>
@@ -141,13 +143,27 @@ export function TvlBanner(props: { className?: string }) {
         <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-white/40">
           <span
             className={`inline-block h-1.5 w-1.5 rounded-full ${
-              stale ? 'bg-yellow-400' : 'animate-pulse bg-emerald-400'
+              stale || partial ? 'bg-yellow-400' : 'animate-pulse bg-emerald-400'
             }`}
             aria-hidden
           />
-          {stale ? 'stale' : 'live'}
+          {partial ? 'partial' : stale ? 'stale' : 'live'}
         </span>
       </div>
+      {partial && (
+        <div role="status" className="mt-2 text-xs text-yellow-300">
+          Incomplete TVL — some pool data is missing or unpriced. This is not the full platform
+          total.
+          {data.warnings.map((warning) => (
+            <div key={warning}>{warning}</div>
+          ))}
+        </div>
+      )}
+      {stale && (
+        <div role="status" className="mt-2 text-xs text-yellow-300">
+          Refresh delayed — showing the last available snapshot.
+        </div>
+      )}
       <div
         className="mt-1 bg-gradient-to-r from-emerald-200 to-cyan-200 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl"
         aria-live="polite"
@@ -159,6 +175,9 @@ export function TvlBanner(props: { className?: string }) {
         <span>
           {data.poolCount} pool{data.poolCount === 1 ? '' : 's'}
         </span>
+      </div>
+      <div className="mt-2 text-[10px] text-white/40">
+        Snapshot: {data.asOf} · Unique underlying pools across routers
       </div>
     </div>
   );
