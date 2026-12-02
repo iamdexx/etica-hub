@@ -1,31 +1,22 @@
 /**
- * GET /api/v1/tvl
- *
- * Live total value locked across every EticaSwap V2 pool, denominated in
- * both ETX (the hub token) and USD. Computed from on-chain reserves at the
- * latest block — no indexer dependency, no historical buffering.
- *
- * For each pool we count 2 × (ETX-side reserve), which is the standard
- * constant-product TVL measure at spot equilibrium: the non-ETX leg is
- * always worth exactly the ETX leg when priced through the pool's own
- * curve. Summing across pools gives total DEX TVL in ETX.
- *
- * USD is derived from the USDC.e/ETX pool (USDC.e is bridged Circle USDC,
- * so that pool quotes ETX in on-chain dollars); when it is missing or too
- * shallow, ETX is routed through ETX/WEGAZ or ETX/ETI and multiplied by
- * the matching NonKYC USDT quote. If no anchor has liquidity or NonKYC is unreachable,
- * `usd` is `null` so the UI can render "—" instead of showing stale or
- * fabricated numbers.
- *
- * Cached briefly at the edge so aggregator polls don't hammer the RPC;
- * the banner on /swap polls every 15s and the cache window matches.
+ * GET /api/v1/tvl — unique token-holding liquidity across all swap factories
+ * plus the standalone stableswap. Direct router windows wrap hub LP and are
+ * already represented by their underlying pools, never added a second time.
+ * Partial reads / unpriceable pools are exposed as warnings, not "live" totals.
  */
 
 import { formatUnits, getAddress, type Address } from 'viem';
 import { DEPLOYMENTS, EXTERNAL_ADDRESSES, abis, USDC_WARP_ROUTE } from '@etica-hub/shared';
-import { fetchAllPairs, jsonResponse, priceClient } from '@/lib/priceApi';
+import {
+  fetchAllPairs,
+  fetchAllV2Pairs,
+  fetchAllDirectTokenPairs,
+  jsonResponse,
+  priceClient,
+} from '@/lib/priceApi';
 import { fetchAnchorEtxUsd } from '@/lib/buybot/scan';
 import { fetchUsdAnchors } from '@/lib/buybot/oracle';
+import { valueTvlPairs } from '@/lib/tvl';
 
 export const runtime = 'nodejs';
 export const revalidate = 15;
@@ -37,10 +28,11 @@ const PRECISION = 10n ** 18n;
 
 interface PoolTvl {
   pool: Address;
-  etx: number;
+  etx: number | null;
   usd: number | null;
   /** Pool category — V2 constant-product or rate-aware stableswap. */
-  kind?: 'v2' | 'stableswap';
+  kind: 'v2' | 'stableswap';
+  source: 'hub' | 'standalone' | 'direct' | 'stableswap';
 }
 
 export async function GET(): Promise<Response> {
@@ -52,8 +44,29 @@ export async function GET(): Promise<Response> {
 
   const client = priceClient();
 
-  // Reserve snapshot for every ETX-hub pool; NonKYC is only consulted if the USDC.e pool can't price ETX.
-  const pairs = await fetchAllPairs(client);
+  const warnings: string[] = [];
+  const [hubResult, standaloneResult, directResult] = await Promise.allSettled([
+    fetchAllPairs(client),
+    fetchAllV2Pairs(client),
+    fetchAllDirectTokenPairs(client),
+  ]);
+  const hubPairs = hubResult.status === 'fulfilled' ? hubResult.value : [];
+  const standalonePairs = standaloneResult.status === 'fulfilled' ? standaloneResult.value : [];
+  const directPairs = directResult.status === 'fulfilled' ? directResult.value : [];
+  if (directResult.status === 'rejected') warnings.push('Direct factory pool data unavailable.');
+  if (hubResult.status === 'rejected') warnings.push('Hub factory pool data unavailable.');
+  if (standaloneResult.status === 'rejected')
+    warnings.push('Standalone factory pool data unavailable.');
+  if (
+    hubResult.status === 'rejected' &&
+    standaloneResult.status === 'rejected' &&
+    directResult.status === 'rejected'
+  ) {
+    return jsonResponse(
+      { error: 'Pool data unavailable', complete: false, warnings },
+      { status: 503 },
+    );
+  }
 
   const etxUsd = await fetchAnchorEtxUsd(
     client,
@@ -65,32 +78,24 @@ export async function GET(): Promise<Response> {
       usdce: USDC_WARP_ROUTE.syntheticToken,
     },
     () => fetchUsdAnchors({ nonkycApiUrl: 'https://api.nonkyc.io' }),
-  );
+  ).catch(() => null);
 
-  const etxLc = d.etx.toLowerCase();
-  let tvlEtx = 0;
-  const poolBreakdown: PoolTvl[] = [];
-  for (const p of pairs) {
-    const t0 = p.token0.toLowerCase();
-    const t1 = p.token1.toLowerCase();
-    // The factory lets `trustedCreators` (e.g. the launchpad) spawn pairs
-    // without ETX, so hub-and-spoke isn't universal. Skip any non-ETX pair
-    // — otherwise we'd treat an unrelated token's reserve as ETX.
-    if (t0 !== etxLc && t1 !== etxLc) continue;
-    const etxWei = t0 === etxLc ? p.reserve0 : p.reserve1;
-    if (etxWei === 0n) continue;
-    // Every current hub-and-spoke token on Etica is 18 decimals, which is
-    // also ETX's own decimals. Safe to format at 18.
-    const etxUnits = Number(formatUnits(etxWei, 18));
-    const poolEtx = etxUnits * 2;
-    tvlEtx += poolEtx;
-    poolBreakdown.push({
-      pool: getAddress(p.address),
-      etx: poolEtx,
-      usd: etxUsd !== null ? poolEtx * etxUsd : null,
-      kind: 'v2',
-    });
+  const valued = valueTvlPairs(
+    [
+      ...hubPairs.map((p) => ({ ...p, source: 'hub' as const })),
+      ...standalonePairs.map((p) => ({ ...p, source: 'standalone' as const })),
+      ...directPairs.map((p) => ({ ...p, source: 'direct' as const })),
+    ],
+    d.etx,
+  );
+  const poolBreakdown: PoolTvl[] = valued.map((p) => ({
+    ...p,
+    usd: p.etx !== null && etxUsd !== null ? p.etx * etxUsd : null,
+  }));
+  for (const p of valued) {
+    if (p.etx === null) warnings.push(`No ETX valuation available for pool ${p.pool}.`);
   }
+  let tvlEtx = valued.reduce((sum, p) => sum + (p.etx ?? 0), 0);
 
   // Stableswap pool isn't in the V2 factory — it's a standalone contract.
   // Read its reserves + live NAV directly so the TVL banner reflects the
@@ -119,6 +124,7 @@ export async function GET(): Promise<Response> {
           functionName: 'getRate',
         }) as Promise<bigint>,
       ]);
+      if (reserveStEtxRaw > 0n && rate === 0n) throw new Error('Stableswap rate unavailable');
       const stEtxInEtx = (reserveStEtxRaw * rate) / PRECISION;
       const totalEtxWei = reserveEtxRaw + stEtxInEtx;
       const poolEtx = Number(formatUnits(totalEtxWei, 18));
@@ -129,13 +135,11 @@ export async function GET(): Promise<Response> {
           etx: poolEtx,
           usd: etxUsd !== null ? poolEtx * etxUsd : null,
           kind: 'stableswap',
+          source: 'stableswap',
         });
       }
     } catch {
-      // RPC failure on the stableswap reads should not zero out the V2
-      // half of TVL — fall through and return the V2-only number rather
-      // than 500ing the whole endpoint. Aggregator clients then see a
-      // briefly-undercount TVL instead of a hard error.
+      warnings.push('Stableswap pool data unavailable.');
     }
   }
 
@@ -144,6 +148,10 @@ export async function GET(): Promise<Response> {
       chainId: MAINNET_CHAIN_ID,
       chain: 'etica-mainnet',
       asOf: new Date().toISOString(),
+      complete: warnings.length === 0,
+      warnings,
+      methodology:
+        'Unique underlying pools across hub, standalone and Direct factories plus stableswap; Direct windows are backed by already-counted hub LP.',
       etxUsd,
       tvl: {
         etx: tvlEtx,
@@ -157,7 +165,10 @@ export async function GET(): Promise<Response> {
       // CDNs serving aggregator polls don't outlive the ISR window and
       // return data twice as stale as intended.
       headers: {
-        'cache-control': `public, s-maxage=${revalidate}, stale-while-revalidate=${revalidate * 2}`,
+        'cache-control':
+          warnings.length > 0
+            ? 'no-store'
+            : `public, s-maxage=${revalidate}, stale-while-revalidate=${revalidate * 2}`,
       },
     },
   );

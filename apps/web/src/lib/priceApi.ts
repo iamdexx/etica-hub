@@ -357,10 +357,21 @@ export async function fetchAllV2Pairs(client: PublicClient = priceClient()): Pro
   return fetchFactoryPairs(d.v2Factory, client);
 }
 
+/** Real token-holding Direct pairs, including retired pairs with funds still locked.
+ * Meta windows are excluded because their liquidity is already held in hub pools.
+ */
+export async function fetchAllDirectTokenPairs(
+  client: PublicClient = priceClient(),
+): Promise<ApiPairRaw[]> {
+  const { d } = assertMainnetDeployments();
+  return fetchFactoryPairs(d.directFactory, client, true);
+}
+
 /** All pairs registered on a Uniswap V2–compatible factory, with live reserves. */
 export async function fetchFactoryPairs(
   factory: Address,
   client: PublicClient = priceClient(),
+  excludeMetaPairs = false,
 ): Promise<ApiPairRaw[]> {
   if (factory === ZERO_ADDRESS) return [];
   const len = (await client.readContract({
@@ -383,10 +394,24 @@ export async function fetchFactoryPairs(
     ),
   );
 
+  const metaFlags = excludeMetaPairs
+    ? await Promise.all(
+        addresses.map(
+          (pair) =>
+            client.readContract({
+              abi: directFactoryArtifact.abi,
+              address: factory,
+              functionName: 'isMetaPair',
+              args: [pair],
+            }) as Promise<boolean>,
+        ),
+      )
+    : addresses.map(() => false);
+
   // Then per-pair state in parallel. Each pair costs 4 RPC calls; with the
   // hub-and-spoke invariant this is still small in absolute terms.
   const enriched = await Promise.all(
-    addresses.map(async (pair) => {
+    addresses.filter((_, i) => !metaFlags[i]).map(async (pair) => {
       const [token0, token1, reserves, totalSupply] = await Promise.all([
         client.readContract({
           abi: abis.pairAbi,
