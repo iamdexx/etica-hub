@@ -119,7 +119,7 @@ The API does **not** hold keys. Accepting an order is just ECDSA signature verif
 
 Deploys as a tiny Fly.io/Railway service + managed Postgres. ~$15/mo.
 
-Open-source MIT-licensed so the user (or anyone) can self-host and submit orders to their own instance if EticaHub ever disappears.
+The order-book API is proprietary first-party software. Users (or anyone) can still submit and fill orders against the on-chain `OrderRegistry` (GPL-2.0-or-later) if the hosted API is unavailable.
 
 ### Reference keeper (`apps/keeper`)
 

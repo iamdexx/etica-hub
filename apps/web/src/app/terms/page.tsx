@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: absoluteUrl('/terms') },
 };
 
-const UPDATED = 'October 26, 2026';
+const UPDATED = 'December 27, 2026';
 
 export default function TermsPage() {
   return (
@@ -21,7 +21,7 @@ export default function TermsPage() {
         size="md"
         eyebrow={`Legal · Updated ${UPDATED}`}
         title="Terms of Use"
-        description="Short version: EticaHub is free, open-source, self-custody software. You are in control of your keys and your decisions, and you accept the risks that come with that."
+        description="Short version: EticaHub is self-custody software. On-chain smart contracts carry their respective open-source SPDX licenses. The EticaHub web platform and Etica Labs are proprietary. You are in control of your keys and your decisions, and you accept the risks that come with that."
         actions={
           <Link href="/privacy" className="btn-ghost px-3.5 py-1.5 text-xs">
             Privacy Policy
@@ -106,10 +106,14 @@ export default function TermsPage() {
         </div>
 
         <div>
-          <h2 className="text-lg font-semibold text-white">8. Open source</h2>
+          <h2 className="text-lg font-semibold text-white">8. Licenses</h2>
           <p>
-            The code is published on GitHub under its stated licenses. You may inspect, fork and
-            build it yourself. Third-party software bundled or downloaded by the apps (for example
+            Source is published on GitHub under the licenses stated in the repository. On-chain
+            smart contracts carry their respective open-source SPDX licenses (including MIT,
+            GPL-3.0, GPL-2.0-or-later, and AGPL-3.0 where marked). The EticaHub web platform,
+            Etica Labs, API routes, backend workers, and proprietary branding are proprietary and
+            all rights reserved under the EticaHub Proprietary License. You may inspect the
+            published source. Third-party software bundled or downloaded by the apps (for example
             mining engines) is governed by its own licenses.
           </p>
         </div>

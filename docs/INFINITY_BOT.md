@@ -148,7 +148,7 @@ so the friction is low — but the signature is always explicit.
 |---|---|
 | User loses track of how many batches they've signed and over-commits funds | UI shows all open batches on `/trade/orders`; hard cancel available per batch |
 | Price gaps through multiple levels in one block, filling more than the user expected in a given direction | Per-level nonces + Permit2 expiries; total commitment is bounded by `(n_b + n_s) × baseAmountPerLevel` at sign time |
-| Keeper downtime during a fast move | Multiple keepers can fill in parallel; reference keeper is open-source; users can self-fill directly via eticascan |
+| Keeper downtime during a fast move | Multiple keepers can fill in parallel; the reference keeper is proprietary first-party software; users can self-fill directly via eticascan |
 | Grid math bug | Covered by 13 unit tests: ordering, asymmetric layouts, contiguous indices, validation (zero ref, zero step, ≥50% step, total 0/>50 levels, zero base, short deadline) |
 | User signs with a reference price stale from a previous session | Preview re-derives range/ETX/base on every input change; user sees exact commitment before signing |
 

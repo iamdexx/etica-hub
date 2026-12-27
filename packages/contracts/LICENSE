@@ -1,0 +1,31 @@
+packages/contracts — per-file open-source licenses
+=================================================
+
+This package is not covered by the EticaHub Proprietary License.
+Each Solidity file is governed by the SPDX-License-Identifier at the
+top of that file. Those identifiers take precedence.
+
+Summary of first-party sources under src/:
+
+  GPL-3.0
+    src/swap/
+    src/direct/
+    src/v2/
+    src/research/ResearchSubscription.sol
+
+  MIT
+    remaining first-party contracts under src/, including etx/,
+    stableswap/, bridge/, labs/, launchpad/, research-markets/,
+    wres/, pool/, governance/, and atomic-swap/.
+
+Vendored dependencies keep their upstream licenses:
+
+  lib/v2-core                 GPL-3.0
+  lib/v2-periphery            GPL-3.0
+  lib/permit2                 MIT
+  lib/openzeppelin-contracts  MIT
+  lib/forge-std               MIT OR Apache-2.0
+
+See the repository root LICENSE (Section 0) and NOTICE for the
+repository-wide split between proprietary application code and
+open-source contracts.

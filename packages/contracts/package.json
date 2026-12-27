@@ -2,6 +2,7 @@
   "name": "@etica-hub/contracts",
   "version": "0.0.1",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "build": "forge build",
     "test": "forge test -vv",

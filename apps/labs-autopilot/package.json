@@ -2,6 +2,7 @@
   "name": "@etica-hub/labs-autopilot",
   "version": "0.0.1",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "main": "src/worker.ts",
   "scripts": {
