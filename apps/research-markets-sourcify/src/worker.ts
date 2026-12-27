@@ -31,7 +31,7 @@
  *
  * Env:
  *   RESEARCH_SOURCIFY_RPC_URL    — Etica mainnet RPC, e.g.
- *                                  https://rpc.eticahub.com
+ *                                  https://rpc.etica-stats.org
  *   RESEARCH_SOURCIFY_SERVER     — defaults to https://sourcify.dev/server
  *   RESEARCH_SOURCIFY_CHAIN_ID   — defaults to 61803
  *   RESEARCH_SOURCIFY_LOOKBACK   — block lookback window, defaults to
@@ -51,6 +51,7 @@ import { fileURLToPath } from 'node:url';
 import {
   createPublicClient,
   defineChain,
+  fallback,
   http,
   isAddress,
   parseAbi,
@@ -126,7 +127,14 @@ function makeClient(): PublicClient {
     nativeCurrency: { name: 'EGAZ', symbol: 'EGAZ', decimals: 18 },
     rpcUrls: { default: { http: [RPC_URL] }, public: { http: [RPC_URL] } },
   });
-  return createPublicClient({ chain, transport: http(RPC_URL) });
+  const urls = Array.from(new Set([RPC_URL, 'https://rpc.etica-stats.org', 'https://rpc2.etica-stats.org']));
+  return createPublicClient({
+    chain,
+    transport: fallback(
+      urls.map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
+      { rank: false },
+    ),
+  });
 }
 
 async function fetchLaunchedTokens(

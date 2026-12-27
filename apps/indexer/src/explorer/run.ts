@@ -18,8 +18,8 @@
  * `(block, logIndex)`. We don't de-dupe on write because that would
  * require reading the full JSONL back on every run.
  */
-import { createPublicClient, http, type Block, type Log, type PublicClient } from 'viem';
-import { eticaMainnet } from '@etica-hub/shared';
+import { createPublicClient, fallback, http, type Block, type Log, type PublicClient } from 'viem';
+import { eticaMainnet, eticaMainnetRpcUrls } from '@etica-hub/shared';
 import {
   DEFAULT_DATA_DIR,
   appendSyncs,
@@ -64,7 +64,12 @@ export async function runIndexerOnce(
 ): Promise<{ processed: number; transfers: number; syncs: number; cursor: IndexCursor }> {
   const client = createPublicClient({
     chain: eticaMainnet,
-    transport: cfg.rpcUrl ? http(cfg.rpcUrl) : http(),
+    transport: fallback(
+      eticaMainnetRpcUrls({ preferred: cfg.rpcUrl, browser: false }).map((url) =>
+        http(url, { timeout: 15_000, retryCount: 1 }),
+      ),
+      { rank: false },
+    ),
   }) as PublicClient;
 
   const head = await client.getBlockNumber();

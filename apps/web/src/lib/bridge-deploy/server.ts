@@ -15,7 +15,7 @@ import {
   type Hex,
 } from 'viem';
 import { mainnet } from 'viem/chains';
-import { BRIDGE_ROLES, eticaMainnet, isUsdcWarpRouteLive } from '@etica-hub/shared';
+import { BRIDGE_ROLES, ETICA_MAINNET_SERVER_RPCS, eticaMainnet, isUsdcWarpRouteLive } from '@etica-hub/shared';
 import { memoryKv, restKv, tcpKv, type KvStore } from '@/lib/buybot/state';
 import {
   BRIDGE_DEPLOY_DOMAIN,
@@ -312,7 +312,7 @@ export async function bridgeDeployPreflight(): Promise<BridgeDeployPreflight> {
   const etica = createPublicClient({
     chain: eticaMainnet,
     transport: fallback(
-      eticaMainnet.rpcUrls.default.http.map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
+      ETICA_MAINNET_SERVER_RPCS.map((url) => http(url, { timeout: 5_000, retryCount: 1 })),
       { rank: false },
     ),
   });

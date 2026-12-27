@@ -28,6 +28,10 @@ export interface HealthReport {
  * The head is taken from whichever public endpoint answers with the newest
  * block, so one lagging node can't flag the chain as stale, and the factory
  * is read through that same endpoint so the pair data is as fresh as the head.
+ *
+ * Only the live server-side endpoints are probed (primary + rpc2). Dead
+ * historical URLs are omitted so a hung TLS handshake cannot stall
+ * `/api/v1/health` for the full timeout budget.
  */
 export async function computeHealth(): Promise<HealthReport> {
   const startedAt = Date.now();
@@ -39,7 +43,7 @@ export async function computeHealth(): Promise<HealthReport> {
     rpcEndpoints(eticaMainnet, process.env.ETICA_MAINNET_RPC_URL).map(async (url) => {
       const block = await createPublicClient({
         chain: eticaMainnet,
-        transport: http(url, { timeout: 5_000, retryCount: 0 }),
+        transport: http(url, { timeout: 4_000, retryCount: 0 }),
       }).getBlock({ blockTag: 'latest' });
       return { number: block.number, timestamp: block.timestamp, url };
     }),

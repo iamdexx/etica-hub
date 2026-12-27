@@ -14,7 +14,6 @@
 import {
   createPublicClient,
   decodeAbiParameters,
-  http,
   parseAbi,
   parseAbiParameters,
   type Address,
@@ -22,6 +21,7 @@ import {
   type PublicClient,
 } from 'viem';
 import type { OrderbookOrder } from './orderbook-client.js';
+import { eticaTransport } from './rpc.js';
 
 /** Minimal registry ABI — only the events the keeper needs to read. */
 export const REGISTRY_EVENTS_ABI = parseAbi([
@@ -224,5 +224,5 @@ export async function fetchRegistryOrders(
 
 /** Build a viem public client for the keeper's configured RPC. */
 export function createKeeperPublicClient(rpcUrl: string): PublicClient {
-  return createPublicClient({ transport: http(rpcUrl) }) as PublicClient;
+  return createPublicClient({ transport: eticaTransport(rpcUrl) }) as PublicClient;
 }

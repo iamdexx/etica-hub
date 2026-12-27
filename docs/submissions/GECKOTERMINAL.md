@@ -57,9 +57,8 @@ GeckoTerminal within 2–3 weeks. File it through CoinGecko support,
 >
 > ### RPC endpoints (public, no key, CORS-enabled)
 >
-> - `https://eticamainnet.eticascan.org`
-> - `https://eticamainnet.eticaprotocol.org`
-> - `https://61803.rpc.thirdweb.com`
+> - `https://rpc.etica-stats.org`
+> - `https://rpc2.etica-stats.org` (server-side fallback)
 >
 > ### DEX to index: EticaSwap V2 (Uniswap V2 fork)
 >

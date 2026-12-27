@@ -40,13 +40,8 @@ const MAINNET_CHAIN_ID = 61803;
 const ZERO_ADDRESS: Address = '0x0000000000000000000000000000000000000000';
 
 /**
- * RPC endpoints we try in order. The list mirrors `chains.ts` and prefers
- * Eticascan's endpoint first because it's run by the protocol itself and
- * has lenient rate limits for block-explorer-style load.
- *
- * Using `http()` with no URL falls back to viem's default which picks the
- * first entry from the chain's `rpcUrls`, giving us the same ordering
- * without hardcoding it twice.
+ * RPC endpoints we try in order: optional `ETICA_MAINNET_RPC_URL`, then
+ * `https://rpc.etica-stats.org`, then the server-only rpc2 fallback.
  */
 function getExplorerClient(): PublicClient {
   return createPublicClient({

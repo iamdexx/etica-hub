@@ -16,9 +16,7 @@ export const metadata: Metadata = {
 const SETTINGS = [
   ['Network name', 'Etica Mainnet'],
   ['Chain ID', '61803 (0xf16b)'],
-  ['RPC URL', 'https://rpc.eticahub.com'],
-  ['Alternate RPC', 'https://rpc.eticahub.com'],
-  ['Alternate RPC 2', 'https://eticamainnet.eticascan.org'],
+  ['RPC URL', 'https://rpc.etica-stats.org'],
   ['Currency symbol', 'EGAZ'],
   ['Native currency decimals', '18'],
   ['Block explorer', 'https://eticahub.com/explorer'],

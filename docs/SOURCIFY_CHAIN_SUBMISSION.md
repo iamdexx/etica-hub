@@ -106,8 +106,8 @@ Paste this into `services/server/src/sourcify-chains-default.json` on the
     "sourcifyName": "Etica Mainnet",
     "supported": true,
     "rpc": [
-      "https://rpc2.etica-stats.org",
-      "https://rpc.eticahub.com"
+      "https://rpc.etica-stats.org",
+      "https://rpc2.etica-stats.org"
     ]
   }
 }

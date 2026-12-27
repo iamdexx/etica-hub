@@ -26,7 +26,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPublicClient, http, defineChain } from 'viem';
+import { createPublicClient, fallback, http, defineChain } from 'viem';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -39,10 +39,8 @@ const ETICA_MAINNET = defineChain({
   rpcUrls: {
     default: {
       http: [
-        'https://rpc.eticahub.com',
-        'https://eticamainnet.eticaprotocol.org',
-        'https://eticamainnet.eticascan.org',
-        'https://61803.rpc.thirdweb.com',
+        'https://rpc.etica-stats.org',
+        'https://rpc2.etica-stats.org',
       ],
     },
   },
@@ -161,7 +159,13 @@ async function main() {
   }
 
   console.log(`[verify] fetching on-chain bytecode for ${address}…`);
-  const client = createPublicClient({ chain: ETICA_MAINNET, transport: http() });
+  const client = createPublicClient({
+    chain: ETICA_MAINNET,
+    transport: fallback(
+      ETICA_MAINNET.rpcUrls.default.http.map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
+      { rank: false },
+    ),
+  });
   const onchain = await client.getBytecode({ address });
   if (!onchain || onchain === '0x') {
     console.error(`No bytecode at ${address} — not a contract account.`);

@@ -6,9 +6,8 @@ import { syncForever } from './sync.js';
 
 const env = process.env;
 const DEFAULT_RPCS = [
-  'https://rpc.eticahub.com',
-  'https://eticamainnet.eticaprotocol.org',
-  'https://eticamainnet.eticascan.org',
+  'https://rpc.etica-stats.org',
+  'https://rpc2.etica-stats.org',
 ];
 const eticaMainnet = defineChain({
   id: 61803,

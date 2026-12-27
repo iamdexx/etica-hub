@@ -8,7 +8,7 @@ the address for the desktop EticaHub Miner and the pools' earnings for it.
 - Swap on EticaSwap (`swapRouter`, every pair is X/ETX so paths route through ETX), 1% slippage cap
 - Stake / unstake ETX in the stETX ERC-4626 vault
 - Dollar values from `eticahub.com/api/v1/tokens/{id}` (`prices.usdce`)
-- RPC `rpc.eticahub.com`, falls back to `eticamainnet.eticascan.org`
+- RPC `rpc.etica-stats.org`, falls back to `rpc2.etica-stats.org`
 
 Build: `brew install xcodegen && cd apps/wallet-ios && xcodegen generate && open EticaHubWallet.xcodeproj` (iOS 17, Xcode 15.4+).
 Dependencies: web3swift 3.x (BIP39, keystore, ABI, RPC).

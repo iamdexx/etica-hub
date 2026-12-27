@@ -10,6 +10,7 @@ describe('wallet onboarding', () => {
     expect(ETICA_ADD_CHAIN_PARAMS.chainId).toBe('0xf16b');
     expect(ETICA_ADD_CHAIN_PARAMS.nativeCurrency.symbol).toBe('EGAZ');
     expect(ETICA_ADD_CHAIN_PARAMS.blockExplorerUrls).toContain('https://eticahub.com/explorer');
+    expect(ETICA_ADD_CHAIN_PARAMS.rpcUrls).toEqual(['https://rpc.etica-stats.org']);
   });
   it('matches the live deployment registry and public token list', () => {
     expect(WALLET_TOKENS.ETX.address).toBe(DEPLOYMENTS[61803].etx);

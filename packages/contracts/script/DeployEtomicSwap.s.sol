@@ -14,7 +14,7 @@ import {EtomicSwap} from "../src/atomic-swap/EtomicSwap.sol";
 ///   FEE_RECIPIENT_2=0x... \
 ///   FEE_RECIPIENT_3=0x... \
 ///   forge script script/DeployEtomicSwap.s.sol \
-///     --rpc-url https://rpc.eticahub.com \
+///     --rpc-url https://rpc.etica-stats.org \
 ///     --broadcast --verify --verifier sourcify
 contract DeployEtomicSwap is Script {
     function run() external {

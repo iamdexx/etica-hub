@@ -10,11 +10,12 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: 'Run a node · peer with EticaHub',
   description:
-    'EticaHub archive node: public RPC, WebSocket and GraphQL endpoints, our enode, the Etica bootnodes and a one-line peer command.',
+    'Public Etica JSON-RPC, the EticaHub archive node enode, bootnodes, and a one-line peer command.',
   alternates: { canonical: absoluteUrl('/node') },
 };
 
-const RPC_HTTP = 'https://rpc.eticahub.com';
+const RPC_HTTP = 'https://rpc.etica-stats.org';
+const RPC_HTTP_FALLBACK = 'https://rpc2.etica-stats.org';
 const RPC_WS = 'wss://rpc.eticahub.com';
 const RPC_GRAPHQL = 'https://rpc.eticahub.com/graphql';
 
@@ -53,19 +54,22 @@ interface LiveStats {
 }
 
 async function rpc<T>(method: string): Promise<T | null> {
-  try {
-    const res = await fetch(RPC_HTTP, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [] }),
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { result?: T };
-    return json.result ?? null;
-  } catch {
-    return null;
+  for (const url of [RPC_HTTP, RPC_HTTP_FALLBACK]) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [] }),
+        next: { revalidate: 60 },
+      });
+      if (!res.ok) continue;
+      const json = (await res.json()) as { result?: T };
+      if (json.result !== undefined) return json.result;
+    } catch {
+      // Try the next server-side endpoint.
+    }
   }
+  return null;
 }
 
 async function loadStats(): Promise<LiveStats> {
@@ -98,7 +102,7 @@ export default async function NodePage() {
         size="md"
         eyebrow="Infrastructure · Etica 61803"
         title="Run a node. Peer with us."
-        description="EticaHub runs a public archive node on Etica Mainnet. Use the endpoints, add our enode to your node, and copy the bootnode list to sync faster."
+        description="Use the public JSON-RPC, add the EticaHub archive enode to your node, and copy the bootnode list to sync faster."
         actions={
           <>
             <Link href="/network" className="btn-tone px-3.5 py-1.5 text-xs">Wallet setup</Link>
@@ -142,10 +146,11 @@ export default async function NodePage() {
       <section className="surface space-y-4 p-5 md:p-6" aria-labelledby="node-endpoints">
         <h2 id="node-endpoints" className="text-xl font-semibold">Public endpoints</h2>
         <CopyBlock label="JSON-RPC (HTTPS)" value={RPC_HTTP} />
-        <CopyBlock label="JSON-RPC (WebSocket)" value={RPC_WS} />
-        <CopyBlock label="GraphQL" value={RPC_GRAPHQL} />
+        <CopyBlock label="EticaHub archive WebSocket" value={RPC_WS} />
+        <CopyBlock label="EticaHub archive GraphQL" value={RPC_GRAPHQL} />
         <p className="text-sm text-white/65">
-          Methods: eth, net, web3. No API key, no rate limit today; be reasonable. Try queries in the browser at{' '}
+          Browser wallets should use {RPC_HTTP}. Server-side callers may fail over to {RPC_HTTP_FALLBACK}.
+          Archive GraphQL, when the EticaHub node is reachable, is at{' '}
           <a className="underline" href={`${RPC_GRAPHQL}/ui`} rel="noreferrer" target="_blank">rpc.eticahub.com/graphql/ui</a>.
         </p>
       </section>
