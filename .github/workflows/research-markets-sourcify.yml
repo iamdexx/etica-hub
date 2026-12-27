@@ -13,7 +13,7 @@ name: Research markets auto-Sourcify
 #
 # Required repo variables:
 #   RESEARCH_SOURCIFY_RPC_URL    — Etica mainnet RPC, e.g.
-#                                  https://eticamainnet.eticascan.org
+#                                  https://rpc.etica-stats.org
 #
 # Optional repo variables:
 #   RESEARCH_SOURCIFY_SERVER     — defaults to https://sourcify.dev/server
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      RESEARCH_SOURCIFY_RPC_URL: ${{ vars.RESEARCH_SOURCIFY_RPC_URL || 'https://rpc.eticahub.com' }}
+      RESEARCH_SOURCIFY_RPC_URL: ${{ vars.RESEARCH_SOURCIFY_RPC_URL || 'https://rpc.etica-stats.org' }}
       RESEARCH_SOURCIFY_SERVER: ${{ vars.RESEARCH_SOURCIFY_SERVER || 'https://sourcify.dev/server' }}
       RESEARCH_SOURCIFY_LOOKBACK: ${{ github.event.inputs.lookback || vars.RESEARCH_SOURCIFY_LOOKBACK || '50000' }}
       RESEARCH_SOURCIFY_SINGLETON: ${{ vars.RESEARCH_SOURCIFY_SINGLETON || '' }}

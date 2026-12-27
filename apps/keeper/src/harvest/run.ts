@@ -9,13 +9,13 @@
 import {
   createPublicClient,
   createWalletClient,
-  http,
   type Address,
   type PublicClient,
   type WalletClient,
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { abis } from '@etica-hub/shared';
+import { eticaTransport } from '../rpc.js';
 import type { HarvestConfig } from './config.js';
 import { DEAD_ADDRESS } from './config.js';
 import {
@@ -251,7 +251,7 @@ export async function runHarvest(
   const client =
     deps.publicClient ??
     createPublicClient({
-      transport: http(config.rpcUrl),
+      transport: eticaTransport(config.rpcUrl),
     });
 
   // 1. Snapshot both pools. If both are missing / treasury holds zero LP
@@ -374,7 +374,7 @@ export async function runHarvest(
     deps.walletClient ??
     createWalletClient({
       account,
-      transport: http(config.rpcUrl),
+      transport: eticaTransport(config.rpcUrl),
     });
 
   const submittedTxHashes: string[] = [];
@@ -460,7 +460,7 @@ async function runDelegation(args: RunDelegationArgs): Promise<HarvestRunResult>
     walletOverride ??
     createWalletClient({
       account,
-      transport: http(config.rpcUrl),
+      transport: eticaTransport(config.rpcUrl),
     });
 
   try {

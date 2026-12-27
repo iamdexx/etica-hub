@@ -7,8 +7,8 @@ enum Chain {
     static let name = "Etica"
     static let nativeSymbol = "EGAZ"
     static let rpcURLs = [
-        URL(string: "https://rpc.eticahub.com")!,
-        URL(string: "https://eticamainnet.eticascan.org")!,
+        URL(string: "https://rpc.etica-stats.org")!,
+        URL(string: "https://rpc2.etica-stats.org")!,
     ]
     static let explorerAPI = URL(string: "https://eticahub.com/api/explorer")!
     static let explorerTx = "https://eticahub.com/explorer/tx/"

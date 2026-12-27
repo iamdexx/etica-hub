@@ -43,9 +43,8 @@ demonstrated trading volume; low-volume chains get deferred indefinitely.
 >
 > ### RPC endpoints (public, no API key)
 >
-> - `https://eticamainnet.eticascan.org`
-> - `https://eticamainnet.eticaprotocol.org`
-> - `https://61803.rpc.thirdweb.com`
+> - `https://rpc.etica-stats.org`
+> - `https://rpc2.etica-stats.org` (server-side fallback)
 >
 > All three support standard JSON-RPC methods including `eth_getLogs`,
 > `eth_getBlockByNumber`, `eth_call`, and WebSocket subscriptions on the

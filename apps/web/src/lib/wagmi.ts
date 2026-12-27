@@ -2,9 +2,14 @@ import { fallback, http } from 'viem';
 import { createConfig, type CreateConnectorFn } from 'wagmi';
 import { injected, walletConnect } from 'wagmi/connectors';
 import { mainnet } from 'wagmi/chains';
-import { eticaMainnet, eticaLocalFork } from '@etica-hub/shared/chains';
+import {
+  ETICA_MAINNET_SERVER_RPCS,
+  eticaLocalFork,
+  eticaMainnet,
+} from '@etica-hub/shared/chains';
 import { ETHEREUM_BROWSER_RPCS } from '@/lib/bridge/ethereum-rpcs';
 import { withLegacyTxs } from '@/lib/legacyTx';
+import { browserRpcEndpoints } from '@/lib/rpc';
 
 /**
  * Single source of truth for the wallet/RPC config.
@@ -78,14 +83,14 @@ export const wagmiConfig = createConfig({
   connectors: [legacyTxs(injected({ shimDisconnect: true })), legacyTxs(walletConnectConnector)],
   transports: {
     [eticaMainnet.id]: fallback(
-      eticaMainnet.rpcUrls.default.http.map((url) =>
+      (isBrowser ? browserRpcEndpoints(eticaMainnet) : [...ETICA_MAINNET_SERVER_RPCS]).map((url) =>
         http(url, {
-          timeout: 5_000,
+          timeout: url === '/api/rpc' ? 10_000 : 5_000,
           retryCount: 1,
           batch: { batchSize: 20, wait: 50 },
         }),
       ),
-      { rank: true },
+      { rank: false },
     ),
     [mainnet.id]: fallback(
       ETHEREUM_BROWSER_RPCS.map((url) => http(url, { timeout: 8_000, retryCount: 1 })),
