@@ -23,7 +23,7 @@ flock -n 9 || exit 0
 STATE=".watchdog.state"
 ALERT_LAG="${ALERT_LAG:-100}"
 BACKUP_KEEP="${BACKUP_KEEP:-7}"
-RPCS="${ETICA_RPC_URLS:-${ETICA_RPC_URL:-https://rpc.eticahub.com},https://eticamainnet.eticaprotocol.org,https://eticamainnet.eticascan.org,https://61803.rpc.thirdweb.com}"
+RPCS="${ETICA_RPC_URLS:-${ETICA_RPC_URL:-https://rpc.etica-stats.org},https://rpc2.etica-stats.org}"
 
 chain_head() {
   local url r

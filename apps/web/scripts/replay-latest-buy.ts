@@ -22,7 +22,7 @@ const swapEvent = parseAbiItem(
 );
 
 async function main() {
-  process.env.BUYBOT_RPC_URL ??= 'https://rpc.eticahub.com';
+  process.env.BUYBOT_RPC_URL ??= 'https://rpc.etica-stats.org';
   const config = loadBuyBotConfig();
   if (!config.enabled) {
     throw new Error(

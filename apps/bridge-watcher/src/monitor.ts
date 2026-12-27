@@ -29,6 +29,7 @@ import {
 } from 'viem';
 import { bridgeMinterAbi, bridgeVaultAbi } from './abi.js';
 import { loadWatcherConfig, type RemoteChainConfig, type WatcherConfig } from './config.js';
+import { eticaTransport } from './rpc.js';
 import { sendTelegramAlert } from './telegram.js';
 
 interface ClaimRecord {
@@ -180,7 +181,7 @@ export async function runMonitor(
     return { checked: 0, findings: [] };
   }
 
-  const eticaClient = createPublicClient({ transport: http(config.etica.rpcUrl) });
+  const eticaClient = createPublicClient({ transport: eticaTransport(config.etica.rpcUrl) });
   const findings: SanityFinding[] = [];
   let checked = 0;
 

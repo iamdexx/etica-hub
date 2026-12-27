@@ -988,10 +988,10 @@ Ethereum mainnet (chain id `1`):
 | Parameter | Value |
 |---|---|
 | Network name | Etica Mainnet |
-| RPC URL | `https://rpc.eticahub.com` |
+| RPC URL | `https://rpc.etica-stats.org` |
 | Chain ID | 61803 |
 | Native gas token | EGAZ |
-| Alternate RPC URL | `https://rpc.eticahub.com` |
+| Alternate RPC URL | `https://rpc.etica-stats.org` |
 | EVM level | Paris (no Cancun opcodes) |
 | Bridged chains | Ethereum mainnet (chain id 1) via Hyperlane |
 | Block explorer (EticaHub) | `https://eticahub.com/explorer` |

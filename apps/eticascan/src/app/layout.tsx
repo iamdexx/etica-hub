@@ -42,7 +42,7 @@ function Footer() {
           <a href="https://github.com/etica/etica-explorer-engine" target="_blank" rel="noopener">
             Etica Explorer Engine
           </a>{" "}
-          | Chain ID: 61803 | RPC: rpc.eticahub.com
+          | Chain ID: 61803 | RPC: rpc.etica-stats.org
         </p>
       </div>
     </footer>

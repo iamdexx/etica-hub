@@ -2,7 +2,6 @@ import 'server-only';
 
 import {
   createWalletClient,
-  http,
   keccak256,
   stringToBytes,
   type Hex,
@@ -12,6 +11,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { DEPLOYMENTS, TREASURY_ADDRESS, eticaMainnet } from '@etica-hub/shared';
 import eticaResearchNftArtifact from '@/lib/etica-research-nft-artifact.json';
 import { getResearchClient } from '@/lib/research';
+import { failoverTransport } from '@/lib/rpc';
 import { listExpiredUnminted, markAsMinted } from '@/lib/labs/archive';
 import type { ArchivedResearch } from '@/lib/labs/archive';
 import { discoveryBranchId, parentDiscoveryBranchId } from '@/lib/labs/discovery-id';
@@ -311,11 +311,10 @@ export async function runTreasuryCrank(
     const publicClient = getResearchClient();
     const attestor = privateKeyToAccount(attestorKey);
     const keeper = privateKeyToAccount(keeperKey);
-    const rpcUrl = process.env.ETICA_MAINNET_RPC_URL;
     const walletClient = createWalletClient({
       account: keeper,
       chain: eticaMainnet,
-      transport: rpcUrl ? http(rpcUrl) : http(),
+      transport: failoverTransport(eticaMainnet, process.env.ETICA_MAINNET_RPC_URL),
     });
 
     const results: CrankSettlement[] = [];

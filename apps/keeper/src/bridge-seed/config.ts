@@ -11,7 +11,7 @@
  */
 
 import { isAddress, isHex, parseUnits, type Address, type Hex } from 'viem';
-import { DEPLOYMENTS, USDC_WARP_ROUTE, eticaMainnet } from '@etica-hub/shared';
+import { DEPLOYMENTS, ETICA_MAINNET_SERVER_RPCS, USDC_WARP_ROUTE, eticaMainnet } from '@etica-hub/shared';
 import { ETHEREUM_MAILBOX, FLASHBOTS_PROTECT_RPC, PUBLIC_ETHEREUM_RPCS } from '../bridge-gas/config.js';
 
 export { ETHEREUM_MAILBOX, FLASHBOTS_PROTECT_RPC, PUBLIC_ETHEREUM_RPCS };
@@ -143,8 +143,8 @@ export function loadBridgeSeedConfig(env: NodeJS.ProcessEnv = process.env): Brid
   if (mailboxOverride !== null && !isAddress(mailboxOverride)) throw new Error('BRIDGE_SEED_ETHEREUM_MAILBOX is not an address');
 
   const eticaRpcUrls = rpcList('BRIDGE_SEED_ETICA_RPC_URL', opt(env, 'BRIDGE_SEED_ETICA_RPC_URL'), [
-    opt(env, 'HARVEST_RPC_URL') ?? 'https://rpc.eticahub.com',
-    ...eticaMainnet.rpcUrls.default.http,
+    opt(env, 'HARVEST_RPC_URL') ?? ETICA_MAINNET_SERVER_RPCS[0],
+    ...ETICA_MAINNET_SERVER_RPCS,
   ]);
 
   const etica = DEPLOYMENTS[eticaMainnet.id];

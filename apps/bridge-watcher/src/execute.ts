@@ -30,6 +30,7 @@ import {
 import { privateKeyToAccount } from 'viem/accounts';
 import { bridgeMinterAbi, bridgeVaultAbi } from './abi.js';
 import { loadWatcherConfig, type RemoteChainConfig, type WatcherConfig } from './config.js';
+import { eticaTransport } from './rpc.js';
 import { sendTelegramAlert } from './telegram.js';
 
 interface ExecuteResult {
@@ -117,7 +118,7 @@ async function executeOnRemote(
   const transport = http(remote.rpcUrl);
   const publicClient = createPublicClient({ transport });
   const walletClient = createWalletClient({ account, transport });
-  const eticaClient = createPublicClient({ transport: http(config.etica.rpcUrl) });
+  const eticaClient = createPublicClient({ transport: eticaTransport(config.etica.rpcUrl) });
 
   const matured = await maturedPendingClaims(publicClient, remote.minter, config.scanLookbackBlocks);
   log.info(`[execute] ${remote.name}: ${matured.length} matured PENDING claims`);

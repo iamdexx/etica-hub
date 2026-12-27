@@ -4,7 +4,7 @@
  * Usage:
  *   pnpm bulk-register \
  *     --contract 0x... \
- *     --rpc https://rpc.eticahub.com \
+ *     --rpc https://rpc.etica-stats.org \
  *     --tron-recipient 0x... \
  *     --payout-wallet 0x...
  *

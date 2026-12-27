@@ -65,7 +65,7 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold text-white">What our servers see</h2>
           <p>
             To show balances, prices and history, the apps call EticaHub services: the public RPC
-            (rpc.eticahub.com), the explorer API, the token price API and the mining pool APIs. Like
+            (rpc.etica-stats.org), the explorer API, the token price API and the mining pool APIs. Like
             any web server these receive your IP address, the wallet address being looked up and
             standard request logs, kept for a short period for reliability and abuse prevention. We
             do not sell this data or use it for advertising. The apps also talk to public Etica RPC

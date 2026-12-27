@@ -1,9 +1,10 @@
 import 'dotenv/config';
-import { createPublicClient, http, type PublicClient } from 'viem';
+import { createPublicClient, fallback, http, type PublicClient } from 'viem';
 import {
   eticaCrucible,
   eticaLocalFork,
   eticaMainnet,
+  eticaMainnetRpcUrls,
   DEPLOYMENTS,
   EXTERNAL_ADDRESSES,
   abis,
@@ -97,9 +98,20 @@ async function main(): Promise<void> {
   const chain = getChain(CHAIN_ID);
   const rpcUrl = getRpcUrl(chain.id);
 
+  const transport =
+    chain.id === eticaMainnet.id
+      ? fallback(
+          eticaMainnetRpcUrls({ preferred: rpcUrl, browser: false }).map((url) =>
+            http(url, { timeout: 15_000, retryCount: 1 }),
+          ),
+          { rank: false },
+        )
+      : rpcUrl
+        ? http(rpcUrl)
+        : http();
   const client = createPublicClient({
     chain,
-    transport: rpcUrl ? http(rpcUrl) : http(),
+    transport,
   }) as PublicClient;
 
   const [blockNumber, chainId] = await Promise.all([client.getBlockNumber(), client.getChainId()]);

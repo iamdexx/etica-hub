@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { eticaMainnet } from '@etica-hub/shared/chains';
+import { ETICA_MAINNET_RPC_PRIMARY, eticaMainnet } from '@etica-hub/shared/chains';
 
 export const ETICA_CHAINLIST_URL = 'https://chainlist.org/chain/61803';
 
@@ -9,7 +9,7 @@ export const ETICA_ADD_CHAIN_PARAMS = {
   chainId: `0x${eticaMainnet.id.toString(16)}`,
   chainName: 'Etica Mainnet',
   nativeCurrency: { name: 'EGAZ', symbol: 'EGAZ', decimals: 18 },
-  rpcUrls: ['https://rpc.eticahub.com'],
+  rpcUrls: [ETICA_MAINNET_RPC_PRIMARY],
   blockExplorerUrls: ['https://eticahub.com/explorer'],
   iconUrls: ['https://eticahub.com/brand/eticahub-mark-512.png'],
 } as const;

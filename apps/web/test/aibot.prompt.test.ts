@@ -124,8 +124,7 @@ describe('aibot system prompt', () => {
     // PR I: stable on-chain identifiers users routinely ask about should
     // be answerable directly from the prompt rather than redirected.
     expect(SYSTEM_PROMPT).toContain('0x34c61EA91bAcdA647269d4e310A86b875c09946f');
-    expect(SYSTEM_PROMPT).toMatch(/eticamainnet\.eticascan\.org/);
-    expect(SYSTEM_PROMPT).toMatch(/eticamainnet\.eticaprotocol\.org/);
+    expect(SYSTEM_PROMPT).toMatch(/rpc\.etica-stats\.org/);
     expect(SYSTEM_PROMPT).toMatch(/17 April 2022|17th april 2022/i);
   });
 
