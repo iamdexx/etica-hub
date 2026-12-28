@@ -20,6 +20,7 @@ import { NextRequest } from 'next/server';
 import { drawCampaign, type Campaign } from '@/lib/labs/campaign';
 import { editorialTitle } from '@/lib/labs/editorial';
 import { nvidiaChat, hasNvidiaKey, NvidiaError, nvidiaModelPrimary } from '@/lib/labs/nvidia';
+import { runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
 import { requireWorkerAuth } from '@/lib/labs/worker-auth';
 
 export const runtime = 'nodejs';
@@ -295,6 +296,16 @@ export async function POST(req: NextRequest): Promise<Response> {
         if (candidate.length < 30) { lastFailure = `too short: ${JSON.stringify(candidate)}`; continue; }
         if (metaStart.test(candidate) || metaBody.test(candidate)) {
           lastFailure = `meta-commentary: ${JSON.stringify(candidate.slice(0, 120))}`;
+          continue;
+        }
+        const deny = runHardDenylist(candidate);
+        if (!deny.ok) {
+          lastFailure = `denylist: ${deny.category ?? 'denied'}`;
+          continue;
+        }
+        const rails = await runNemoGuardrails(candidate);
+        if (!rails.allowed) {
+          lastFailure = `guardrails: ${rails.blockReason ?? 'blocked'}`;
           continue;
         }
         prompt = candidate;

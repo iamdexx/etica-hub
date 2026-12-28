@@ -38,7 +38,7 @@ import {
   MAX_GOAL_DESCRIPTION,
   MAX_GOAL_TITLE,
 } from '@/lib/labs/goal';
-import { runBiomedicalGate, runHardDenylist } from '@/lib/labs/moderation';
+import { runBiomedicalGate, runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
 import { appendJobEvent, labsQueue } from '@/lib/labs/queue';
 import { requireWorkerAuth } from '@/lib/labs/worker-auth';
 
@@ -151,10 +151,18 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
     }
   }
+  const branchText = `${title}\n${description}\n${firstPrompt}`;
+  const rails = await runNemoGuardrails(branchText);
+  if (!rails.allowed) {
+    return json(
+      { ok: false, reason: 'guardrails', detail: rails.blockReason },
+      { status: 422 },
+    );
+  }
   const nvidiaKey = process.env.NVIDIA_API_KEY ?? '';
   if (nvidiaKey || process.env.NVIDIA_API_KEYS) {
     const gate = await runBiomedicalGate(
-      `${title}\n${description}\n${firstPrompt}`,
+      branchText,
       nvidiaKey,
     );
     if (gate.verdict === 'no') {

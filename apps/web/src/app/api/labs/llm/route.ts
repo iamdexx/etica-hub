@@ -13,6 +13,7 @@
 import { NextRequest } from 'next/server';
 
 import { nvidiaChat, hasNvidiaKey, nvidiaModelPrimary } from '@/lib/labs/nvidia';
+import { runNemoGuardrails } from '@/lib/labs/moderation';
 import { requireWorkerAuth } from '@/lib/labs/worker-auth';
 
 export const runtime = 'nodejs';
@@ -50,6 +51,17 @@ export async function POST(req: NextRequest): Promise<Response> {
     return Response.json({ ok: false, error: 'messages array required' }, { status: 400 });
   }
 
+  const lastUser = [...body.messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+  if (lastUser) {
+    const promptRails = await runNemoGuardrails(lastUser);
+    if (!promptRails.allowed) {
+      return Response.json(
+        { ok: false, error: 'Prompt failed Labs safety checks', reason: promptRails.blockReason },
+        { status: 422 },
+      );
+    }
+  }
+
   const model = body.model || nvidiaModelPrimary();
   // Keep a little headroom below the 300s function wall so we return a
   // clean JSON error instead of being hard-killed mid-request.
@@ -68,6 +80,16 @@ export async function POST(req: NextRequest): Promise<Response> {
       // retries × server retries) against the 40 RPM Nvidia budget.
       maxRetriesPerKey: 1,
     });
+
+    const outputRails = await runNemoGuardrails(lastUser || 'labs-llm-output', {
+      response: result.content,
+    });
+    if (!outputRails.allowed) {
+      return Response.json(
+        { ok: false, error: 'Model output failed Labs safety checks', reason: outputRails.blockReason },
+        { status: 422 },
+      );
+    }
 
     return Response.json({
       ok: true,

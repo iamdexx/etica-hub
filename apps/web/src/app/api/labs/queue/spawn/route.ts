@@ -19,10 +19,10 @@
  *   returns: { ok: true, id } | { ok: false, reason: <ExpansionDenyReason> }
  *
  * This bypasses the wallet-sig gate because the request is
- * authenticated by the worker token. Moderation layers 1 (denylist)
- * and 2 (biomedical gate) STILL apply — the worker-generated prompt
- * is still classified before enqueue, so a misbehaving model cannot
- * smuggle off-scope work into the pipeline.
+ * authenticated by the worker token. Moderation layers 1 (denylist),
+ * 2 (NeMo Guardrails), and 3 (biomedical gate) STILL apply — the
+ * worker-generated prompt is still classified before enqueue, so a
+ * misbehaving model cannot smuggle off-scope work into the pipeline.
  */
 
 import { randomUUID } from 'crypto';
@@ -36,7 +36,7 @@ import {
   incrDailyExpansionCount,
 } from '@/lib/labs/expansion';
 import type { LabsJob } from '@/lib/labs/job';
-import { runBiomedicalGate, runHardDenylist } from '@/lib/labs/moderation';
+import { runBiomedicalGate, runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
 import { appendJobEvent, labsQueue } from '@/lib/labs/queue';
 import { requireWorkerAuth } from '@/lib/labs/worker-auth';
 
@@ -116,7 +116,16 @@ export async function POST(req: NextRequest): Promise<Response> {
     );
   }
 
-  // Layer 2 — biomedical gate (Nvidia Nemotron). Fail-open on 'unclear'.
+  // Layer 2 — NeMo Guardrails. Fail-open on missing key / unreachable.
+  const rails = await runNemoGuardrails(prompt);
+  if (!rails.allowed) {
+    return json(
+      { ok: false, reason: 'guardrails', detail: rails.blockReason },
+      { status: 422 },
+    );
+  }
+
+  // Layer 3 — biomedical gate (Nvidia Nemotron). Fail-open on 'unclear'.
   const nvidiaKey = process.env.NVIDIA_API_KEY ?? '';
   if (nvidiaKey || process.env.NVIDIA_API_KEYS) {
     const gate = await runBiomedicalGate(prompt, nvidiaKey);

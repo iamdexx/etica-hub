@@ -19,7 +19,8 @@ import {
   MAX_GOAL_DESCRIPTION,
   MAX_GOAL_TITLE,
 } from '@/lib/labs/goal';
-import { runBiomedicalGate, runHardDenylist } from '@/lib/labs/moderation';
+import { LABS_GUARDRAILS_REJECT_MESSAGE } from '@/lib/labs/guardrails';
+import { runBiomedicalGate, runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
 import { consumeLabsRateLimit, getClientIp } from '@/lib/labs/rate-limit';
 import { verifySubmitPayload } from '@/lib/labs/submit-auth';
 
@@ -103,6 +104,11 @@ export async function POST(req: NextRequest): Promise<Response> {
       },
       { status: 403, headers: limit.headers },
     );
+  }
+
+  const rails = await runNemoGuardrails(combined);
+  if (!rails.allowed) {
+    return json({ error: LABS_GUARDRAILS_REJECT_MESSAGE }, { status: 403, headers: limit.headers });
   }
 
   const apiKey = process.env.NVIDIA_API_KEY ?? '';

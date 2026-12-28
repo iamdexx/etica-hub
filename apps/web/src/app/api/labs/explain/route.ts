@@ -7,6 +7,8 @@ import {
   nvidiaModelFallback,
   hasNvidiaKey,
 } from '@/lib/labs/nvidia';
+import { LABS_GUARDRAILS_REJECT_MESSAGE } from '@/lib/labs/guardrails';
+import { runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,6 +37,16 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   if (!sequence) {
     return json({ error: 'Sequence is required.' }, { status: 400, headers: limit.headers });
+  }
+
+  const promptText = [prompt, sequence].filter(Boolean).join('\n');
+  const deny = runHardDenylist(promptText);
+  if (!deny.ok) {
+    return json({ error: LABS_GUARDRAILS_REJECT_MESSAGE }, { status: 403, headers: limit.headers });
+  }
+  const promptRails = await runNemoGuardrails(promptText);
+  if (!promptRails.allowed) {
+    return json({ error: LABS_GUARDRAILS_REJECT_MESSAGE }, { status: 403, headers: limit.headers });
   }
 
   if (!hasNvidiaKey()) {
@@ -74,6 +86,11 @@ export async function POST(req: NextRequest): Promise<Response> {
 
     if (!result.content) {
       return json({ error: 'AI returned empty analysis.' }, { status: 502, headers: limit.headers });
+    }
+
+    const outputRails = await runNemoGuardrails(promptText, { response: result.content });
+    if (!outputRails.allowed) {
+      return json({ error: LABS_GUARDRAILS_REJECT_MESSAGE }, { status: 403, headers: limit.headers });
     }
 
     return json({ analysis: result.content, model: result.model }, { headers: limit.headers });

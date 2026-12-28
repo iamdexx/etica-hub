@@ -7,6 +7,8 @@ import {
   nvidiaModelPrimary,
   hasNvidiaKey,
 } from '@/lib/labs/nvidia';
+import { LABS_GUARDRAILS_REJECT_MESSAGE } from '@/lib/labs/guardrails';
+import { runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
 import { selectEnginesForPlanner } from '@/lib/labs/engines/select';
 
 export const runtime = 'nodejs';
@@ -199,6 +201,21 @@ export async function POST(req: NextRequest): Promise<Response> {
     );
   }
 
+  const deny = runHardDenylist(prompt);
+  if (!deny.ok) {
+    return json(
+      { error: LABS_GUARDRAILS_REJECT_MESSAGE },
+      { status: 403, headers: limit.headers },
+    );
+  }
+  const promptRails = await runNemoGuardrails(prompt);
+  if (!promptRails.allowed) {
+    return json(
+      { error: LABS_GUARDRAILS_REJECT_MESSAGE },
+      { status: 403, headers: limit.headers },
+    );
+  }
+
   if (!hasNvidiaKey()) {
     return json(
       { error: 'Nvidia API key is not configured.', comingSoon: true },
@@ -267,6 +284,13 @@ export async function POST(req: NextRequest): Promise<Response> {
         lastRaw = result.content;
         const plan = tryParsePlan(result.content);
         if (plan) {
+          const outputRails = await runNemoGuardrails(prompt, { response: result.content });
+          if (!outputRails.allowed) {
+            return json(
+              { error: LABS_GUARDRAILS_REJECT_MESSAGE },
+              { status: 403, headers: limit.headers },
+            );
+          }
           return json(
             {
               plan,

@@ -1,21 +1,29 @@
 /**
  * Moderation primitives for EticaLabs submissions (jobs + goals).
  *
- * Four layers, executed in this order at submit time:
+ * Layers, executed in this order at submit time:
  *
  *   1. {@link runHardDenylist} — sync, regex-based, illegal-content floor
  *      (CSAM, WMD synthesis, targeted violence). Hard reject; never
  *      revertable, even by the operator.
- *   2. {@link runBiomedicalGate} — Nvidia Nemotron topic classifier;
+ *   2. {@link runNemoGuardrails} — additive NVIDIA NeMo Guardrails check
+ *      (safety-guard, topic-control, jailbreak-detect). Configurable and
+ *      fail-open when the key is absent or the endpoint is unreachable.
+ *   3. {@link runBiomedicalGate} — Nvidia Nemotron topic classifier;
  *      rejects non-biomedical submissions. Fail-open on 'unclear'.
- *   3. Worker-side prompt hardening — see `apps/labs-autopilot`. Plan/
+ *   4. Worker-side prompt hardening — see `apps/labs-autopilot`. Plan/
  *      analyse/mutate prompts refuse to drift off-scope.
- *   4. Community moderation — flag/vouch counters drive auto-hide /
+ *   5. Community moderation — flag/vouch counters drive auto-hide /
  *      auto-restore. Operator has final-veto via sticky overrides
  *      (`operator-hidden` / `operator-approved`).
  */
 
 import { nvidiaChat, NvidiaError, nvidiaModelFallback, nvidiaModelPrimary } from './nvidia';
+import {
+  runLabsOutputGuardrails,
+  runLabsPromptGuardrails,
+  type GuardrailsCheckResult,
+} from './guardrails';
 
 /* ------------------------------------------------------------------ */
 /*  Status                                                             */
@@ -146,7 +154,28 @@ export function runHardDenylist(text: string): DenylistResult {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Layer 2: biomedical-scope gate (Nvidia Nemotron)                   */
+/*  Layer 2: NVIDIA NeMo Guardrails (additive, fail-open)              */
+/* ------------------------------------------------------------------ */
+
+export type { GuardrailsCheckResult };
+
+/**
+ * Additive safety/topic/jailbreak check. Layer 1 denylist still runs
+ * first at every call site. Missing NVIDIA keys and unreachable
+ * endpoints skip cleanly so local tests and keyless deploys keep working.
+ */
+export async function runNemoGuardrails(
+  text: string,
+  opts: { response?: string } = {},
+): Promise<GuardrailsCheckResult> {
+  if (opts.response != null) {
+    return runLabsOutputGuardrails(text, opts.response);
+  }
+  return runLabsPromptGuardrails(text);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Layer 3: biomedical-scope gate (Nvidia Nemotron)                   */
 /* ------------------------------------------------------------------ */
 
 const BIOMED_GATE_TIMEOUT_MS = 6000;
@@ -214,7 +243,7 @@ export async function runBiomedicalGate(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Layer 4: community moderation thresholds                           */
+/*  Layer 5: community moderation thresholds                           */
 /* ------------------------------------------------------------------ */
 
 /**
