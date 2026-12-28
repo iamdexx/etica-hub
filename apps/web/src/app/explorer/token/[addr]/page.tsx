@@ -13,8 +13,14 @@ import { hubTokenHolders } from '@/lib/explorerHub';
 import { loadVerified } from '@/lib/verified';
 import { VerifiedContractView } from '@/components/explorer/VerifiedContractView';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
+// Without generateStaticParams, Next renders a dynamic segment on every
+// request. An empty list keeps builds free of chain/Redis reads while
+// letting each path be generated once and served from the ISR cache.
+export const dynamicParams = true;
+export function generateStaticParams(): Array<Record<string, string>> {
+  return [];
+}
 
 interface TokenPageProps {
   params: Promise<{ addr: string }>;

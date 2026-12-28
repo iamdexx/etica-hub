@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 import type { Address } from 'viem';
 import { formatUnits } from 'viem';
 
@@ -75,10 +76,10 @@ export function usePairVolume24h(pair: Address | null | undefined): State {
     };
     void load();
     // Match the server-side cache window so clients don't over-poll.
-    const interval = setInterval(load, 30_000);
+    const stopPolling = pollWhileVisible(() => void load(), 30_000);
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      stopPolling();
     };
   }, [pair]);
 

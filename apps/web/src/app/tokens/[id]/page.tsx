@@ -29,7 +29,14 @@ import { displaySymbol } from '@/lib/buybot/format';
 const displayName = (t: { id: string; name: string }) => (t.id === 'wegaz' ? 'EGAZ (pool form)' : t.name);
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
+// Without generateStaticParams, Next renders a dynamic segment on every
+// request. An empty list keeps builds free of chain/Redis reads while
+// letting each path be generated once and served from the ISR cache.
+export const dynamicParams = true;
+export function generateStaticParams(): Array<Record<string, string>> {
+  return [];
+}
 
 type Params = { params: Promise<{ id: string }> };
 

@@ -21,7 +21,7 @@ import {
 import { absoluteUrl } from '@/lib/site';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 const TITLE = 'EticaSwap liquidity pools — reserves, prices & TVL';
 const DESCRIPTION =

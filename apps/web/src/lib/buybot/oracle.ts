@@ -30,7 +30,15 @@ export type UsdAnchorsConfig = Pick<BuyBotConfig, 'nonkycApiUrl'>;
 /**
  * Subset of {@link BuyBotConfig} consumed by {@link fetchEgazNativeSupply}.
  */
-export type EgazNativeSupplyConfig = Pick<BuyBotConfig, 'eticaStatsExplorerUrl'>;
+export type EgazNativeSupplyConfig = Pick<BuyBotConfig, 'eticaStatsExplorerUrl'> & {
+  /**
+   * Seconds the explorer response may be cached by Next's data cache.
+   * Omit for an uncached read (buybot cron behaviour, unchanged).
+   * Pages that want ISR must pass this: an uncached fetch opts the whole
+   * route into dynamic rendering on every request.
+   */
+  revalidateSeconds?: number;
+};
 
 export interface UsdAnchors {
   /** 1 ETI = N USD (spot), or null if NonKYC is unreachable or untraded. */
@@ -218,7 +226,9 @@ export async function fetchEgazNativeSupply(
   try {
     const res = await fetchImpl(url, {
       headers: { accept: 'text/plain, application/json' },
-      cache: 'no-store',
+      ...(config.revalidateSeconds
+        ? { next: { revalidate: config.revalidateSeconds } }
+        : { cache: 'no-store' as const }),
       redirect: 'follow',
     });
     if (!res.ok) return null;

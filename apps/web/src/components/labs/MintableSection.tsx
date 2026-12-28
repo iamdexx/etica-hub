@@ -12,6 +12,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 import type { Hex } from 'viem';
 
 import { MintResButton } from './MintResButton';
@@ -68,11 +69,11 @@ export function MintableSection(): JSX.Element | null {
         });
     };
     load();
-    const reload = setInterval(load, 60_000);
+    const stopPolling = pollWhileVisible(load, 60_000);
     const tick = setInterval(() => setNow(Date.now()), 1_000);
     return () => {
       live = false;
-      clearInterval(reload);
+      stopPolling();
       clearInterval(tick);
     };
   }, []);

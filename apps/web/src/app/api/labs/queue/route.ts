@@ -319,5 +319,10 @@ export async function GET(_req: NextRequest): Promise<Response> {
     };
   });
 
-  return json({ entries: enriched, pending });
+  // Public, identical for every visitor: let the CDN serve repeat polls
+  // (the feed polls every 5s) instead of invoking the function each time.
+  return json(
+    { entries: enriched, pending },
+    { headers: { 'cache-control': 'public, s-maxage=5, stale-while-revalidate=15' } },
+  );
 }

@@ -15,6 +15,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 
 import { ModerationBadge } from '@/components/labs/ModerationBadge';
 import type { LabsFeedEntry, LabsJobStatus } from '@/lib/labs/job';
@@ -107,8 +108,8 @@ export default function LabsFeedPage(): JSX.Element {
 
   useEffect(() => {
     tick();
-    const id = setInterval(tick, REFRESH_MS);
-    return () => clearInterval(id);
+    const stopPolling = pollWhileVisible(() => void tick(), REFRESH_MS);
+    return stopPolling;
   }, [tick]);
 
   // Distinct research topics (root goals) across all visible entries.

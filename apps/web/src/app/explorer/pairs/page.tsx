@@ -5,8 +5,7 @@ import { explorerClient } from '@/lib/explorer';
 import { fetchAllDirectWindows } from '@/lib/priceApi';
 import { formatTokenAmount, resolveTokenInfos } from '@/lib/token';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 const MAINNET_CHAIN_ID = 61803;
 const ZERO = '0x0000000000000000000000000000000000000000';

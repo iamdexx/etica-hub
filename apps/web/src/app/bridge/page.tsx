@@ -6,8 +6,9 @@ import { UsdcRouteAddressBook } from '@/components/bridge/UsdcRouteAddressBook';
 import { UsdcRouteStatusBoard } from '@/components/bridge/UsdcRouteStatusBoard';
 import { SourceBadge, TelemetrySection } from '@/components/telemetry/TelemetryCards';
 
+export const revalidate = 300;
+
 export const metadata = { title: 'Bridge · EticaHub' };
-export const dynamic = 'force-dynamic';
 
 const BRIDGE_STATS = [
   {

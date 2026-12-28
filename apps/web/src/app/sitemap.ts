@@ -10,7 +10,7 @@ import { TOKEN_IDS, isSupportedPair } from '@/lib/seo/market';
 import { absoluteUrl } from '@/lib/site';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 const STATIC_ROUTES: Array<
   [path: string, priority: number, freq: MetadataRoute.Sitemap[number]['changeFrequency']]

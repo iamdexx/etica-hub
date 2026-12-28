@@ -74,5 +74,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     marketOpenUntil: e.completedAt + MARKET_OPEN_WINDOW_MS,
   }));
 
-  return Response.json({ entries: mapped });
+  return Response.json(
+    { entries: mapped },
+    { headers: { 'cache-control': 'public, s-maxage=30, stale-while-revalidate=60' } },
+  );
 }

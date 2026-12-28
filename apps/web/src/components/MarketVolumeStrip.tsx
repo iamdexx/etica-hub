@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 import type { Address } from 'viem';
 import { formatShortAmount } from './PairVolume24h';
 
@@ -61,10 +62,10 @@ export function useMarketPools(): State {
       }
     };
     void load();
-    const interval = setInterval(load, 60_000);
+    const stopPolling = pollWhileVisible(() => void load(), 60_000);
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      stopPolling();
     };
   }, []);
   return state;

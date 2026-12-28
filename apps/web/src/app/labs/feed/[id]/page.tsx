@@ -15,6 +15,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 import {
   useCallback,
   useEffect,
@@ -848,12 +849,12 @@ export default function LabsFeedDetailPage(): JSX.Element {
 
   useEffect(() => {
     tick();
-    const interval = setInterval(() => {
+    const stopPolling = pollWhileVisible(() => {
       if (!job || job.status === 'pending' || job.status === 'running') {
-        tick();
+        void tick();
       }
     }, REFRESH_MS);
-    return () => clearInterval(interval);
+    return stopPolling;
   }, [tick, job]);
 
   async function handleCopyPermalink(): Promise<void> {

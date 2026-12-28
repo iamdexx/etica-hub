@@ -52,7 +52,13 @@ export function StatusAutoRefresh({ intervalMs = 30_000 }: { intervalMs?: number
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
-    const refreshTimer = window.setInterval(refresh, intervalMs);
+    // Skip refreshes while the tab is hidden; the visibility listener above
+    // refreshes once as soon as the tab is visible again.
+    const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      refresh();
+    }, intervalMs);
+
     const tickTimer = window.setInterval(() => setTick((t) => t + 1), 1_000);
 
     return () => {
