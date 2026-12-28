@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 
 interface TvlResponse {
   asOf: string;
@@ -63,10 +64,10 @@ export function useLiveTvl(): State {
       }
     };
     void load(false);
-    const interval = setInterval(() => void load(true), POLL_INTERVAL_MS);
+    const stopPolling = pollWhileVisible(() => void load(true), POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      stopPolling();
     };
   }, []);
   return state;

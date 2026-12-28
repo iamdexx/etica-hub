@@ -42,7 +42,11 @@ export async function GET(): Promise<Response> {
   const visible = goals.filter(
     (g) => g.moderation === 'visible' || g.moderation === 'operator-approved',
   );
-  return json({ goals: visible.map(summariseGoal) });
+  // Public list, identical for every visitor: CDN-cache short polls.
+  return json(
+    { goals: visible.map(summariseGoal) },
+    { headers: { 'cache-control': 'public, s-maxage=15, stale-while-revalidate=30' } },
+  );
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

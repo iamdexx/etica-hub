@@ -7,8 +7,7 @@ import {
 } from '@/lib/gas';
 import { GasChart } from '@/components/explorer/GasChart';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 15;
 
 export const metadata = {
   title: 'Gas tracker · Etica Explorer',

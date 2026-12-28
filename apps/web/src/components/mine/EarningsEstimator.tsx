@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 
 interface CoinEarnings {
   priceUsd: number | null;
@@ -62,8 +63,8 @@ export function EarningsEstimator() {
         .then((j: MinerEarnings) => { if (alive) { setData(j); setFailed(false); } })
         .catch(() => { if (alive) setFailed(true); });
     void load();
-    const t = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(t); };
+    const stopPolling = pollWhileVisible(load, 60_000);
+    return () => { alive = false; stopPolling(); };
   }, []);
 
   const eti = data?.eti ?? null;

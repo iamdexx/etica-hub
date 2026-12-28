@@ -5,6 +5,8 @@ import { discoveryDescription, discoveryTitle } from '@/lib/labs/discovery-meta'
 import { scoreLabel } from '@/lib/labs/plain-summary';
 
 export const runtime = 'nodejs';
+// Archive records are immutable once written; cache the rendered card.
+export const revalidate = 3600;
 export const alt = 'EticaHub Labs discovery';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';

@@ -220,7 +220,11 @@ async function loadSnapshot(): Promise<Snapshot | { error: string }> {
         functionName: 'getPair',
         args: [d.wegaz, d.etx],
       }) as Promise<Address>,
-      fetchEgazNativeSupply({ eticaStatsExplorerUrl: ETICA_STATS_EXPLORER_URL }).then(
+      fetchEgazNativeSupply({
+        eticaStatsExplorerUrl: ETICA_STATS_EXPLORER_URL,
+        // Lets /status be served from the ISR cache (revalidate = 30).
+        revalidateSeconds: 30,
+      }).then(
         (supply) =>
           supply ??
           client

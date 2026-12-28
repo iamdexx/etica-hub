@@ -13,7 +13,7 @@ import { diseasePath, listDiseases } from '@/lib/seo/labs';
 import { absoluteUrl } from '@/lib/site';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
+export const revalidate = 600;
 
 const TITLE = 'Diseases researched by EticaHub Labs — AI protein design archive';
 const DESCRIPTION =

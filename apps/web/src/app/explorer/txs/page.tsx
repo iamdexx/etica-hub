@@ -9,8 +9,7 @@ import {
   shortHash,
 } from '@/lib/explorer';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 15;
 
 const BLOCK_WINDOW = 40;
 const TX_LIMIT = 80;

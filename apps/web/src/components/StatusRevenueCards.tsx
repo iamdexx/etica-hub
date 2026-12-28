@@ -27,6 +27,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 
 interface RevenuePool {
   pool: string;
@@ -139,10 +140,10 @@ function useLiveJson<T>(url: string): Fetched<T> {
       }
     };
     void load(false);
-    const interval = setInterval(() => void load(true), POLL_INTERVAL_MS);
+    const stopPolling = pollWhileVisible(() => void load(true), POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      stopPolling();
     };
   }, [url]);
   return state;

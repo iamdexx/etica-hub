@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { DEPLOYMENTS, EXTERNAL_ADDRESSES } from '@etica-hub/shared';
 import { addressLabel, explorerClient, shortAddress } from '@/lib/explorer';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 const MAINNET_CHAIN_ID = 61803;
 const ZERO = '0x0000000000000000000000000000000000000000';

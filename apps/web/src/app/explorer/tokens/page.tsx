@@ -10,8 +10,7 @@ import {
 } from '@/lib/supply';
 import { BrandCandleChartCard } from '@/components/BrandCandleChartCard';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 const MAINNET_CHAIN_ID = 61803;
 const ZERO = '0x0000000000000000000000000000000000000000';

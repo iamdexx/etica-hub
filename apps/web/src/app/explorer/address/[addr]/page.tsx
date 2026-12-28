@@ -23,8 +23,14 @@ import {
   type AddressTokenTransfer,
 } from '@/lib/token';
 
-export const revalidate = 0;
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
+// Without generateStaticParams, Next renders a dynamic segment on every
+// request. An empty list keeps builds free of chain/Redis reads while
+// letting each path be generated once and served from the ISR cache.
+export const dynamicParams = true;
+export function generateStaticParams(): Array<Record<string, string>> {
+  return [];
+}
 
 const MAINNET_CHAIN_ID = 61803;
 // Width of the recent-tx scan window on the address page. Kept in sync with

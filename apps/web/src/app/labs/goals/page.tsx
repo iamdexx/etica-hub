@@ -9,6 +9,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 
 import { ModerationBadge } from '@/components/labs/ModerationBadge';
 import type { LabsGoalSummary } from '@/lib/labs/goal';
@@ -50,8 +51,8 @@ export default function LabsGoalsPage(): JSX.Element {
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 30_000);
-    return () => clearInterval(id);
+    const stopPolling = pollWhileVisible(() => void load(), 30_000);
+    return stopPolling;
   }, [load]);
 
   return (

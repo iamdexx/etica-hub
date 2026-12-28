@@ -11,6 +11,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { pollWhileVisible } from '@/lib/pollWhileVisible';
 import { useAccount, useWalletClient } from 'wagmi';
 
 import { FlagVouchPanel } from '@/components/labs/FlagVouchPanel';
@@ -97,8 +98,8 @@ export default function GoalDetailPage(): JSX.Element {
 
   useEffect(() => {
     loadDetail();
-    const t = setInterval(loadDetail, 15_000);
-    return () => clearInterval(t);
+    const stopPolling = pollWhileVisible(() => void loadDetail(), 15_000);
+    return stopPolling;
   }, [loadDetail]);
 
   const goalJobs = useMemo<LabsFeedEntry[]>(() => {
