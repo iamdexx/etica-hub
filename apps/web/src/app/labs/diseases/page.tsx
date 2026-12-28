@@ -8,6 +8,7 @@ import Link from 'next/link';
 
 import { JsonLd } from '@/components/JsonLd';
 import { getArchiveStats } from '@/lib/labs/archive';
+import { labsOgImages } from '@/lib/labs/thumbnail-gen';
 import { breadcrumbJsonLd } from '@/lib/seo/jsonld';
 import { diseasePath, listDiseases } from '@/lib/seo/labs';
 import { absoluteUrl } from '@/lib/site';
@@ -28,6 +29,13 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     url: absoluteUrl('/labs/diseases'),
     type: 'website',
+    images: labsOgImages({ page: 'diseases' }, TITLE),
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [labsOgImages({ page: 'diseases' }, TITLE)[0]!.url],
   },
 };
 
