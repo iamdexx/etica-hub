@@ -39,7 +39,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     return json({ error: 'Sequence is required.' }, { status: 400, headers: limit.headers });
   }
 
-  const promptText = prompt || sequence;
+  const promptText = [prompt, sequence].filter(Boolean).join('\n');
   const deny = runHardDenylist(promptText);
   if (!deny.ok) {
     return json({ error: LABS_GUARDRAILS_REJECT_MESSAGE }, { status: 403, headers: limit.headers });

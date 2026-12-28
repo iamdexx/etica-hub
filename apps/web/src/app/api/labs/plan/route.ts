@@ -9,6 +9,7 @@ import {
 } from '@/lib/labs/nvidia';
 import { LABS_GUARDRAILS_REJECT_MESSAGE } from '@/lib/labs/guardrails';
 import { runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
+import { selectEnginesForPlanner } from '@/lib/labs/engines/select';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -291,7 +292,13 @@ export async function POST(req: NextRequest): Promise<Response> {
             );
           }
           return json(
-            { plan, references, provider: 'nvidia', model: result.model },
+            {
+              plan,
+              references,
+              provider: 'nvidia',
+              model: result.model,
+              engines: selectEnginesForPlanner(prompt),
+            },
             { headers: limit.headers },
           );
         }

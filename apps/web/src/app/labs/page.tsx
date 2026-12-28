@@ -64,6 +64,9 @@ type Reference = {
 type PlanResponse = {
   plan?: ResearchPlan;
   references?: Reference[];
+  engines?: {
+    selected?: Array<{ id: string; label: string }>;
+  };
   error?: string;
   detail?: string;
 };
@@ -121,6 +124,7 @@ export default function LabsPage() {
 
   /* ── research plan ── */
   const [plan, setPlan] = useState<ResearchPlan | null>(null);
+  const [planEngines, setPlanEngines] = useState<Array<{ id: string; label: string }>>([]);
   const [planLoading, setPlanLoading] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
   const [references, setReferences] = useState<Reference[]>([]);
@@ -265,6 +269,7 @@ export default function LabsPage() {
     setPlanLoading(true);
     setPlanError(null);
     setPlan(null);
+    setPlanEngines([]);
     setReferences([]);
     try {
       const res = await fetch('/api/labs/plan', {
@@ -278,6 +283,7 @@ export default function LabsPage() {
         return;
       }
       setPlan(data.plan);
+      setPlanEngines(data.engines?.selected ?? []);
       if (data.references) setReferences(data.references);
     } catch (err) {
       setPlanError(err instanceof Error ? err.message : 'Failed to reach the planner.');
@@ -657,6 +663,12 @@ export default function LabsPage() {
             {plan && (
               <div className="space-y-3 text-sm text-white/80">
                 <PlanField label="Hypothesis" value={plan.hypothesis} />
+                {planEngines.length > 0 && (
+                  <div className="text-xs text-white/55">
+                    Engines:{' '}
+                    {planEngines.map((engine) => engine.label).join(', ')}
+                  </div>
+                )}
                 <PlanField label="Approach" value={plan.approach} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <PlanField label="Success criteria" value={plan.successCriteria} compact />

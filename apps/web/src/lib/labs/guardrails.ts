@@ -143,9 +143,15 @@ export function readGuardrailsConfig(
   };
 }
 
-function clip(text: string): string {
+function splitChunks(text: string): string[] {
   const trimmed = String(text ?? '').trim();
-  return trimmed.length > MAX_INPUT_CHARS ? trimmed.slice(0, MAX_INPUT_CHARS) : trimmed;
+  if (!trimmed) return [];
+  if (trimmed.length <= MAX_INPUT_CHARS) return [trimmed];
+  const chunks: string[] = [];
+  for (let i = 0; i < trimmed.length; i += MAX_INPUT_CHARS) {
+    chunks.push(trimmed.slice(i, i + MAX_INPUT_CHARS));
+  }
+  return chunks;
 }
 
 function logSkip(reason: GuardrailsSkipReason, detail?: string): void {
@@ -389,79 +395,110 @@ export async function runLabsGuardrails(
     jailbreak: cfg.jailbreakModel,
   };
   const mode: GuardrailsMode = req.mode ?? (req.response ? 'output' : 'input');
-  const prompt = clip(req.prompt);
-  const response = req.response ? clip(req.response) : undefined;
+  const promptChunks = splitChunks(req.prompt);
+  const responseChunks = req.response ? splitChunks(req.response) : [];
 
   if (!cfg.enabled) return allowSkipped('disabled', models);
   if (!cfg.apiKey) return allowSkipped('missing-key', models);
-  if (!prompt && !response) return allowSkipped('empty-input', models);
+  if (promptChunks.length === 0 && responseChunks.length === 0) {
+    return allowSkipped('empty-input', models);
+  }
 
   const fetchImpl = req.fetchImpl ?? fetch;
-  const inputText = prompt || response || '';
 
   try {
     if (mode === 'output') {
-      const safety = await runSafetyGuard(cfg, prompt || inputText, response, 'output', fetchImpl);
-      if (safety.status === 'skip') {
-        return allowSkipped(safety.reason, models, safety.detail);
+      const prompt = promptChunks[0] ?? responseChunks[0] ?? '';
+      const chunks = responseChunks.length > 0 ? responseChunks : [''];
+      let sawSuccess = false;
+      let lastSkip: { reason: GuardrailsSkipReason; detail: string } | undefined;
+      for (const chunk of chunks) {
+        const safety = await runSafetyGuard(cfg, prompt, chunk, 'output', fetchImpl);
+        if (safety.status === 'skip') {
+          lastSkip = { reason: safety.reason, detail: safety.detail };
+          continue;
+        }
+        sawSuccess = true;
+        if (safety.unsafe) {
+          return {
+            allowed: false,
+            skipped: false,
+            blockReason: 'unsafe',
+            category: safety.category ?? 'unsafe-output',
+            models,
+          };
+        }
       }
-      if (safety.unsafe) {
+      if (!sawSuccess && lastSkip) {
+        return allowSkipped(lastSkip.reason, models, lastSkip.detail);
+      }
+      if (lastSkip) logSkip(lastSkip.reason, lastSkip.detail);
+      return {
+        allowed: true,
+        skipped: Boolean(lastSkip),
+        skipReason: lastSkip?.reason,
+        models,
+      };
+    }
+
+    const inputChunks = promptChunks.length > 0 ? promptChunks : responseChunks;
+    let sawSuccess = false;
+    let lastSkip: { reason: GuardrailsSkipReason; detail: string } | undefined;
+    for (const inputText of inputChunks) {
+      const [safety, topic, jailbreak] = await Promise.all([
+        runSafetyGuard(cfg, inputText, undefined, 'input', fetchImpl),
+        runTopicControl(cfg, inputText, fetchImpl),
+        runJailbreakDetect(cfg, inputText, fetchImpl),
+      ]);
+
+      if (jailbreak.status === 'ok' && jailbreak.jailbreak) {
+        return {
+          allowed: false,
+          skipped: false,
+          blockReason: 'jailbreak',
+          category: 'jailbreak',
+          models,
+        };
+      }
+      if (safety.status === 'ok' && safety.unsafe) {
         return {
           allowed: false,
           skipped: false,
           blockReason: 'unsafe',
-          category: safety.category ?? 'unsafe-output',
+          category: safety.category ?? 'unsafe',
           models,
         };
       }
-      return { allowed: true, skipped: false, models };
+      if (topic.status === 'ok' && topic.offTopic) {
+        return {
+          allowed: false,
+          skipped: false,
+          blockReason: 'off-topic',
+          category: 'off-topic',
+          models,
+        };
+      }
+
+      const skips = [safety, topic, jailbreak].filter(
+        (item): item is { status: 'skip'; reason: GuardrailsSkipReason; detail: string } =>
+          item.status === 'skip',
+      );
+      if (skips.length < 3) sawSuccess = true;
+      if (skips.length > 0) {
+        lastSkip = { reason: skips[0]!.reason, detail: skips.map((s) => s.detail).join(',') };
+      }
     }
 
-    const [safety, topic, jailbreak] = await Promise.all([
-      runSafetyGuard(cfg, inputText, undefined, 'input', fetchImpl),
-      runTopicControl(cfg, inputText, fetchImpl),
-      runJailbreakDetect(cfg, inputText, fetchImpl),
-    ]);
-
-    if (jailbreak.status === 'ok' && jailbreak.jailbreak) {
-      return {
-        allowed: false,
-        skipped: false,
-        blockReason: 'jailbreak',
-        category: 'jailbreak',
-        models,
-      };
+    if (!sawSuccess && lastSkip) {
+      return allowSkipped(lastSkip.reason, models, lastSkip.detail);
     }
-    if (safety.status === 'ok' && safety.unsafe) {
-      return {
-        allowed: false,
-        skipped: false,
-        blockReason: 'unsafe',
-        category: safety.category ?? 'unsafe',
-        models,
-      };
-    }
-    if (topic.status === 'ok' && topic.offTopic) {
-      return {
-        allowed: false,
-        skipped: false,
-        blockReason: 'off-topic',
-        category: 'off-topic',
-        models,
-      };
-    }
-
-    const skips = [safety, topic, jailbreak].filter(
-      (item): item is { status: 'skip'; reason: GuardrailsSkipReason; detail: string } =>
-        item.status === 'skip',
-    );
-    if (skips.length === 3) {
-      return allowSkipped(skips[0]!.reason, models, skips[0]!.detail);
-    }
-    if (skips.length > 0) {
-      logSkip(skips[0]!.reason, skips.map((s) => s.detail).join(','));
-    }
-    return { allowed: true, skipped: skips.length > 0, skipReason: skips[0]?.reason, models };
+    if (lastSkip) logSkip(lastSkip.reason, lastSkip.detail);
+    return {
+      allowed: true,
+      skipped: Boolean(lastSkip),
+      skipReason: lastSkip?.reason,
+      models,
+    };
   } catch (err) {
     const detail = err instanceof Error ? err.name || 'error' : 'error';
     return allowSkipped('unreachable', models, detail);

@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
 
+import { labsOgImages } from '@/lib/labs/thumbnail-gen';
+
+const LABS_OG_ALT = 'EticaHub Labs — autonomous AI protein design';
+
 export const metadata: Metadata = {
   title: 'Labs — autonomous AI protein design',
   description:
@@ -14,6 +18,12 @@ export const metadata: Metadata = {
     title: 'EticaHub Labs — autonomous AI protein design',
     description:
       'Autonomous research loop producing AI-designed protein candidates with predicted 3D structures, permanently archived and mintable as RES NFTs on Etica.',
+    images: labsOgImages({ page: 'labs' }, LABS_OG_ALT),
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: LABS_OG_ALT,
+    images: [labsOgImages({ page: 'labs' }, LABS_OG_ALT)[0]!.url],
   },
 };
 

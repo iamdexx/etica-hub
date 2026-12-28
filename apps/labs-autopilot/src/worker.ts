@@ -187,6 +187,28 @@ function isRetryablePopStatus(status: number): boolean {
   return status >= 500 || status === 429 || status === 408;
 }
 
+/**
+ * Ask the Labs engine registry which backends the planner should use.
+ * Fail-soft: a missing catalog or NVIDIA key must never abort the job.
+ */
+async function selectPlannerEngines(prompt: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `${BASE_URL}/api/labs/engines?prompt=${encodeURIComponent(prompt.slice(0, 400))}`,
+      { cache: 'no-store' },
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      selection?: { selected?: Array<{ id?: string }> };
+    };
+    return (data.selection?.selected ?? [])
+      .map((engine) => engine.id)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+  } catch {
+    return [];
+  }
+}
+
 async function popOnce(): Promise<LabsJob | null> {
   let res: Response;
   try {
@@ -812,6 +834,15 @@ async function runJob(job: LabsJob): Promise<void> {
     meta: { candidates: plan.candidates.length, references: plan.references.length },
   });
 
+  const selectedEngines = await selectPlannerEngines(job.prompt);
+  if (selectedEngines.length > 0) {
+    events.push({
+      kind: 'engines_selected',
+      message: `Planner selected engines: ${selectedEngines.join(', ')}`,
+      meta: { engines: selectedEngines.join(',') },
+    });
+  }
+
   // Peer sequences used for sequence-only novelty scoring when the
   // cascade exhausts retries. Pull from the goal's prior self candidates
   // first (most similar context) then seed with this job's own results
@@ -924,7 +955,9 @@ async function runJob(job: LabsJob): Promise<void> {
     const parentPdb = pdbMap[bestIndex];
     let designedMutants: Array<{ sequence: string; description: string }> = [];
 
-    if (parentPdb) {
+    const useProteinMpnn =
+      selectedEngines.length === 0 || selectedEngines.includes('proteinmpnn');
+    if (parentPdb && useProteinMpnn) {
       // ProteinMPNN at low temperature happily emits poly-A/E/R runs; folding
       // those wastes the tick and pollutes the archive. Resample at a higher
       // temperature instead of giving up — more diverse designs clear the

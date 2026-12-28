@@ -1,20 +1,13 @@
 import { NextRequest } from 'next/server';
 import { consumeLabsRateLimit } from '@/lib/labs/rate-limit';
 import { foldWithCascade } from '@/lib/labs/engines/registry';
-import type { FoldEngineId } from '@/lib/labs/engines/types';
+import { isFoldEngineId } from '@/lib/labs/engines/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const AMINO_ACIDS = /^[ACDEFGHIKLMNPQRSTVWY]+$/;
-const KNOWN_ENGINES = new Set<FoldEngineId>([
-  'hf-esmfold',
-  'nvidia-esmfold',
-  'esmatlas',
-  'chai-1',
-  'boltz',
-]);
 
 function json(data: unknown, init?: ResponseInit): Response {
   return Response.json(data, init);
@@ -55,9 +48,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const preferred =
-    typeof body.engine === 'string' && KNOWN_ENGINES.has(body.engine as FoldEngineId)
-      ? (body.engine as FoldEngineId)
-      : undefined;
+    typeof body.engine === 'string' && isFoldEngineId(body.engine) ? body.engine : undefined;
   const exclusive = body.exclusive === true;
 
   const outcome = await foldWithCascade(sequence, { preferred, exclusive });

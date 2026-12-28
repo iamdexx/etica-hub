@@ -212,6 +212,32 @@ describe('labs nemo guardrails adapter', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('scans the full model output instead of only the first 4000 characters', async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const body = requestBody(init);
+      const messages = Array.isArray(body.messages) ? body.messages : [];
+      const assistant = messages.find(
+        (m) => m && typeof m === 'object' && (m as { role?: string }).role === 'assistant',
+      ) as { content?: string } | undefined;
+      const unsafeTail = Boolean(assistant?.content?.includes('UNSAFE_TAIL'));
+      return chatOk(
+        JSON.stringify({
+          'User Safety': 'safe',
+          'Response Safety': unsafeTail ? 'unsafe' : 'safe',
+          ...(unsafeTail ? { 'Safety Categories': 'Illegal Activity' } : {}),
+        }),
+      );
+    });
+    const result = await runLabsOutputGuardrails(
+      'summarise this protocol',
+      `${'safe biomedical analysis. '.repeat(200)}UNSAFE_TAIL`,
+      { fetchImpl: fetchImpl as unknown as typeof fetch },
+    );
+    expect(result.allowed).toBe(false);
+    expect(result.blockReason).toBe('unsafe');
+    expect(fetchImpl.mock.calls.length).toBeGreaterThan(1);
+  });
+
   it('fails open and skips the network when the NVIDIA key is missing', async () => {
     delete process.env.NVIDIA_API_KEY;
     delete process.env.NVIDIA_API_KEYS;
