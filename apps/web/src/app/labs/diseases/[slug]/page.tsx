@@ -9,6 +9,7 @@ import { notFound } from 'next/navigation';
 
 import { JsonLd } from '@/components/JsonLd';
 import { discoveryDescription, discoveryTitle } from '@/lib/labs/discovery-meta';
+import { labsOgImages } from '@/lib/labs/thumbnail-gen';
 import { breadcrumbJsonLd } from '@/lib/seo/jsonld';
 import { diseasePath, diseaseResearch, resolveDisease, scoreOutOf100 } from '@/lib/seo/labs';
 import { absoluteUrl, SITE_NAME } from '@/lib/site';
@@ -31,8 +32,20 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: SITE_NAME, type: 'website' },
-    twitter: { card: 'summary', title, description },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: SITE_NAME,
+      type: 'website',
+      images: labsOgImages({ disease: d.slug }, title),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [labsOgImages({ disease: d.slug }, title)[0]!.url],
+    },
   };
 }
 

@@ -109,6 +109,7 @@ export type TranscribeDeps = {
   fetchImpl?: typeof fetch;
   env?: TranscribeEnv;
   now?: () => number;
+  timeoutMs?: number;
 };
 
 type NvcfFunction = {
@@ -129,6 +130,19 @@ function readEnv(deps?: TranscribeDeps): TranscribeEnv {
 
 function trimEnv(value: string | undefined): string {
   return (value ?? '').trim();
+}
+
+function startTimeout(timeoutMs: number): { signal: AbortSignal; clear: () => void } {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  return {
+    signal: ctrl.signal,
+    clear: () => clearTimeout(timer),
+  };
+}
+
+function isAbortError(err: unknown): boolean {
+  return err instanceof Error && err.name === 'AbortError';
 }
 
 export function readNvidiaAsrKey(env: TranscribeEnv = process.env as TranscribeEnv): string {
@@ -328,20 +342,30 @@ async function listNvcfFunctions(
   apiKey: string,
   fetchImpl: typeof fetch,
   now: () => number,
+  timeoutMs: number,
 ): Promise<NvcfFunction[]> {
   if (nvcfCache && nvcfCache.expiresAt > now()) return nvcfCache.functions;
-  const res = await fetchImpl(NVCF_FUNCTIONS_URL, {
-    method: 'GET',
-    headers: { authorization: `Bearer ${apiKey}`, accept: 'application/json' },
-    cache: 'no-store',
-  });
-  if (!res.ok) return [];
-  const payload = await res.json().catch(() => null);
-  const functions = parseNvcfFunctions(payload).filter(
-    (fn) => fn.status.toUpperCase() === 'ACTIVE' || fn.status === '',
-  );
-  nvcfCache = { expiresAt: now() + NVCF_CACHE_TTL_MS, functions };
-  return functions;
+  const timeout = startTimeout(timeoutMs);
+  try {
+    const res = await fetchImpl(NVCF_FUNCTIONS_URL, {
+      method: 'GET',
+      headers: { authorization: `Bearer ${apiKey}`, accept: 'application/json' },
+      signal: timeout.signal,
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const payload = await res.json().catch((err: unknown) => {
+      if (isAbortError(err)) throw err;
+      return null;
+    });
+    const functions = parseNvcfFunctions(payload).filter(
+      (fn) => fn.status.toUpperCase() === 'ACTIVE' || fn.status === '',
+    );
+    nvcfCache = { expiresAt: now() + NVCF_CACHE_TTL_MS, functions };
+    return functions;
+  } finally {
+    timeout.clear();
+  }
 }
 
 async function resolveHostedInvokeUrl(
@@ -349,9 +373,10 @@ async function resolveHostedInvokeUrl(
   apiKey: string,
   fetchImpl: typeof fetch,
   now: () => number,
+  timeoutMs: number,
 ): Promise<string | null> {
   try {
-    const functions = await listNvcfFunctions(apiKey, fetchImpl, now);
+    const functions = await listNvcfFunctions(apiKey, fetchImpl, now, timeoutMs);
     const match = functions.find((fn) => nvcfFunctionMatchesModel(fn.name, model));
     if (match) return nvcfInvokeUrl(match.id);
   } catch {
@@ -370,7 +395,13 @@ function filenameForMime(mimeType: string, filename?: string | null): string {
 }
 
 async function readUpstreamText(res: Response): Promise<{ text: string; raw: string }> {
-  const raw = await res.text().catch(() => '');
+  let raw = '';
+  try {
+    raw = await res.text();
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    raw = '';
+  }
   const contentType = res.headers.get('content-type') ?? '';
   if (contentType.includes('application/json') || raw.trim().startsWith('{') || raw.trim().startsWith('[')) {
     try {
@@ -395,6 +426,7 @@ async function invokeTranscription(opts: {
   language: string;
   model?: string;
   fetchImpl: typeof fetch;
+  timeoutMs: number;
 }): Promise<TranscribeResult> {
   const form = new FormData();
   const file =
@@ -409,29 +441,28 @@ async function invokeTranscription(opts: {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (opts.apiKey) headers.authorization = `Bearer ${opts.apiKey}`;
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ASR_TIMEOUT_MS);
+  const timeout = startTimeout(opts.timeoutMs);
   let res: Response;
+  let parsed: { text: string; raw: string };
   try {
     res = await opts.fetchImpl(opts.url, {
       method: 'POST',
       headers,
       body: form,
-      signal: ctrl.signal,
+      signal: timeout.signal,
       cache: 'no-store',
     });
+    parsed = await readUpstreamText(res);
   } catch (err) {
-    const aborted = err instanceof Error && err.name === 'AbortError';
+    const aborted = isAbortError(err) || timeout.signal.aborted;
     return {
       ok: false,
       status: aborted ? 504 : 502,
       error: aborted ? 'Speech transcription timed out.' : 'Speech transcription request failed.',
     };
   } finally {
-    clearTimeout(timer);
+    timeout.clear();
   }
-
-  const parsed = await readUpstreamText(res);
   if (!res.ok) {
     const httpStatus = res.status >= 400 && res.status <= 599 ? res.status : 502;
     return {
@@ -464,6 +495,7 @@ export async function transcribeAudio(
   const env = readEnv(deps);
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
+  const timeoutMs = deps.timeoutMs ?? ASR_TIMEOUT_MS;
   const apiKey = readNvidiaAsrKey(env);
 
   if (!apiKey) {
@@ -499,6 +531,7 @@ export async function transcribeAudio(
       language,
       model: requestedModel,
       fetchImpl,
+      timeoutMs,
     });
     if (result.ok) return { ...result, model: requestedModel };
     return result;
@@ -513,7 +546,7 @@ export async function transcribeAudio(
 
   let lastFailure: TranscribeFailure | null = null;
   for (const model of candidates) {
-    const url = await resolveHostedInvokeUrl(model, apiKey, fetchImpl, now);
+    const url = await resolveHostedInvokeUrl(model, apiKey, fetchImpl, now, timeoutMs);
     if (!url) {
       lastFailure = {
         ok: false,
@@ -531,6 +564,7 @@ export async function transcribeAudio(
       mimeType: validation.mimeType,
       language,
       fetchImpl,
+      timeoutMs,
     });
     if (result.ok) return { ...result, model };
     lastFailure = result;

@@ -3,6 +3,7 @@ import { ImageResponse } from 'next/og';
 import { getArchivedResearch } from '@/lib/labs/archive';
 import { discoveryDescription, discoveryTitle } from '@/lib/labs/discovery-meta';
 import { scoreLabel } from '@/lib/labs/plain-summary';
+import { generateLabsThumbnail } from '@/lib/labs/thumbnail-gen';
 
 export const runtime = 'nodejs';
 export const alt = 'EticaHub Labs discovery';
@@ -11,7 +12,7 @@ export const contentType = 'image/png';
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const r = await getArchivedResearch(id);
+  const r = await getArchivedResearch(id).catch(() => null);
 
   const title = r ? discoveryTitle(r) : 'Discovery not found';
   const desc = r ? discoveryDescription(r) : '';
@@ -20,6 +21,19 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const seqPreview = seq.length > 64 ? `${seq.slice(0, 64)}…` : seq;
   const hue = score === undefined ? 190 : Math.round(Math.max(0, Math.min(1, score)) * 120);
   const accent = `hsl(${hue}, 80%, 60%)`;
+
+  const generated = await generateLabsThumbnail({
+    title,
+    topic: r?.disease ?? 'protein design',
+  });
+  if (generated.source === 'nvidia') {
+    return new Response(Buffer.from(generated.bytes), {
+      headers: {
+        'Content-Type': generated.contentType,
+        'Cache-Control': generated.cacheControl,
+      },
+    });
+  }
 
   return new ImageResponse(
     (

@@ -239,6 +239,44 @@ describe('transcribeAudio hosted path', () => {
       model: 'nvidia/nemotron-transcribe',
     });
   });
+
+  it('returns 504 when the upstream body stalls past the timeout', async () => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const signal = init?.signal;
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        text: () =>
+          new Promise<string>((_resolve, reject) => {
+            const abort = () => {
+              const err = new Error('aborted');
+              err.name = 'AbortError';
+              reject(err);
+            };
+            if (signal?.aborted) abort();
+            else signal?.addEventListener('abort', abort, { once: true });
+          }),
+      } as unknown as Response;
+    });
+
+    const result = await transcribeAudio(
+      { audio: wavBlob(), mimeType: 'audio/wav', filename: 'note.wav' },
+      {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        timeoutMs: 20,
+        env: {
+          NVIDIA_API_KEY: 'test-nvidia-key',
+          NVIDIA_ASR_BASE_URL: 'http://nim.local:9000/v1',
+        },
+      },
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      status: 504,
+    });
+  });
 });
 
 describe('API route validation', () => {
