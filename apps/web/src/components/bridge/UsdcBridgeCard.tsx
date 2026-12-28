@@ -24,6 +24,10 @@ import {
 import { waitForTransactionReceipt } from 'wagmi/actions';
 import { USDC_WARP_ROUTE, isUsdcWarpRouteLive } from '@etica-hub/shared';
 import {
+  hyperlaneSearchUrl,
+  saveTrackedTransfer,
+} from '@/lib/bridge/hyperlane-recovery';
+import {
   USDC_LEGS,
   parseUsdcAmount,
   splitWarpQuote,
@@ -286,6 +290,12 @@ export function UsdcBridgeCard() {
         chainId: leg.sourceChainId,
       });
       setSendHash(hash);
+      saveTrackedTransfer({
+        txHash: hash,
+        direction,
+        createdAt: Date.now(),
+        amountLabel: `${fmt(amount)} ${direction === 'toEtica' ? 'USDC.e' : 'USDC'}`,
+      });
     } catch (err) {
       setError(shortError(err));
     } finally {
@@ -349,7 +359,7 @@ export function UsdcBridgeCard() {
           type="button"
           onClick={flip}
           disabled={busy}
-          className="rounded-md border border-white/[0.07] bg-white/[0.035] px-3 py-2 text-xs text-white/80 hover:bg-white/10 disabled:opacity-50"
+          className="min-h-[44px] rounded-md border border-white/[0.07] bg-white/[0.035] px-3 py-2 text-xs text-white/80 hover:bg-white/10 disabled:opacity-50"
         >
           ⇅ Flip direction
         </button>
@@ -364,13 +374,13 @@ export function UsdcBridgeCard() {
             value={amountInput}
             onChange={(e) => setAmountInput(e.target.value)}
             disabled={busy}
-            className="w-full bg-transparent font-mono text-base text-white outline-none placeholder:text-white/25"
+            className="min-h-[44px] w-full bg-transparent font-mono text-base text-white outline-none placeholder:text-white/25"
           />
           <button
             type="button"
             disabled={busy || balance.data === undefined || !recipient}
             onClick={() => void setMax()}
-            className="text-xs text-fuchsia-200 hover:underline disabled:opacity-40"
+            className="min-h-[44px] min-w-[44px] px-2 text-xs font-medium text-fuchsia-200 hover:underline disabled:opacity-40"
           >
             max
           </button>
@@ -389,7 +399,7 @@ export function UsdcBridgeCard() {
           onChange={(e) => setRecipientInput(e.target.value.trim())}
           disabled={busy}
           spellCheck={false}
-          className="mt-1 w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 font-mono text-xs text-white outline-none placeholder:text-white/25"
+          className="mt-1 min-h-[44px] w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 font-mono text-xs text-white outline-none placeholder:text-white/25"
         />
         <div className="mt-1 text-[11px] text-white/40">Defaults to the connected wallet.</div>
       </label>
@@ -420,7 +430,7 @@ export function UsdcBridgeCard() {
         type="button"
         onClick={() => void submit()}
         disabled={busy || !!blocker}
-        className="mt-4 w-full rounded-lg bg-brand-accent px-4 py-2.5 text-sm font-medium text-brand-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-4 min-h-[44px] w-full rounded-lg bg-brand-accent px-4 py-2.5 text-sm font-medium text-brand-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {label}
       </button>
@@ -437,17 +447,30 @@ export function UsdcBridgeCard() {
         />
       )}
       {sendHash && (
-        <TxLine
-          label={
-            sendReceipt.isSuccess
-              ? `Sent on ${leg.sourceName} — the relayer delivers to ${leg.destinationName} in a few minutes`
-              : sendReceipt.isError
-                ? 'Transfer reverted'
-                : `Transfer pending on ${leg.sourceName}`
-          }
-          href={leg.explorerTx(sendHash)}
-          hash={sendHash}
-        />
+        <div className="mt-2 space-y-1.5">
+          <TxLine
+            label={
+              sendReceipt.isSuccess
+                ? `Sent on ${leg.sourceName} — the relayer delivers to ${leg.destinationName} in a few minutes`
+                : sendReceipt.isError
+                  ? 'Transfer reverted'
+                  : `Transfer pending on ${leg.sourceName}`
+            }
+            href={leg.explorerTx(sendHash)}
+            hash={sendHash}
+          />
+          <div className="text-xs text-white/60">
+            Track or self-relay:{' '}
+            <a
+              href={hyperlaneSearchUrl(sendHash)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-fuchsia-200 hover:underline"
+            >
+              Open in Hyperlane Explorer ↗
+            </a>
+          </div>
+        </div>
       )}
     </div>
   );

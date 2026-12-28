@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PageHero } from '@/components/PageHero';
 import { BridgeParamsTable } from '@/components/bridge/BridgeParamsTable';
+import { BridgeRecoveryCard } from '@/components/bridge/BridgeRecoveryCard';
 import { UsdcBridgeCard } from '@/components/bridge/UsdcBridgeCard';
 import { UsdcRouteAddressBook } from '@/components/bridge/UsdcRouteAddressBook';
 import { UsdcRouteStatusBoard } from '@/components/bridge/UsdcRouteStatusBoard';
@@ -43,13 +44,13 @@ export default function BridgePage() {
         description="Lock Circle USDC on Ethereum and receive USDC.e on Etica over Hyperlane, or burn USDC.e to release USDC back on Ethereum. 0.5% fee (capped at 50), first-time recipients get an EGAZ gas drop."
         actions={
           <>
-            <Link href="/explorer" className="btn-tone px-3.5 py-1.5 text-xs">
+            <Link href="/explorer" className="btn-tone inline-flex min-h-[44px] items-center px-4 py-2 text-xs">
               Explorer
             </Link>
-            <Link href="/swap" className="btn-ghost px-3.5 py-1.5 text-xs">
+            <Link href="/swap" className="btn-ghost inline-flex min-h-[44px] items-center px-4 py-2 text-xs">
               Swap
             </Link>
-            <Link href="/status" className="btn-primary px-3.5 py-1.5 text-xs">
+            <Link href="/status" className="btn-primary inline-flex min-h-[44px] items-center px-4 py-2 text-xs">
               System status
             </Link>
           </>
@@ -97,6 +98,7 @@ export default function BridgePage() {
 
         <div className="space-y-6">
           <UsdcBridgeCard />
+          <BridgeRecoveryCard />
           <div className="surface p-3">
             <UsdcRouteStatusBoard />
           </div>

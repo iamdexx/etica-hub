@@ -100,7 +100,7 @@ export function PageHero({
   className?: string;
 }) {
   return (
-    <section className={cn('relative', className)}>
+    <section className={cn('relative overflow-x-clip', className)}>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -left-24 -top-24 h-72 w-[34rem] rounded-full blur-3xl"
