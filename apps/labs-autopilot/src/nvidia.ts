@@ -4,7 +4,9 @@
  * All LLM calls are proxied through the Vercel `/api/labs/llm` endpoint
  * because Nvidia's API is unreachable from GitHub Actions runners.
  *
- * Uses only Nemotron 3 Ultra 550B as the sole reasoning model.
+ * Default models: Nemotron 3.5 Super VL (primary) with Lightning 30B
+ * fallback. Override without a code deploy via NVIDIA_MODEL_PRIMARY and
+ * NVIDIA_MODEL_FALLBACK.
  *
  * Rate limiting: enforces 1.6s minimum gap between calls (~37.5 RPM).
  * Env: LABS_AUTOPILOT_BASE_URL, LABS_AUTOPILOT_TOKEN
@@ -13,10 +15,31 @@
  * lives on the Vercel proxy. NVIDIA_API_KEY is still required locally for the
  * direct biology-NIM fold calls in fold.ts. LLM-dependent steps therefore gate
  * on {@link hasLLMProxy} (proxy token), not on the Nvidia key pool.
+ *
+ * BioNeMo / biology / safety models remain available on the same NVIDIA
+ * key for future Labs engine registry work: Boltz-2, RFD4-Proteina,
+ * ProteinMPNN, RFdiffusion, Evo2, and NeMo Guardrails / safety-guard
+ * models. This client only selects chat LLMs.
  */
 
-export const NVIDIA_MODEL_PRIMARY = 'nvidia/nemotron-3-ultra-550b-a55b';
-export const NVIDIA_MODEL_FALLBACK = 'nvidia/nemotron-3-ultra-550b-a55b';
+export const DEFAULT_NVIDIA_MODEL_PRIMARY = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+export const DEFAULT_NVIDIA_MODEL_FALLBACK = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+
+function readModelEnv(name: 'NVIDIA_MODEL_PRIMARY' | 'NVIDIA_MODEL_FALLBACK', fallback: string): string {
+  const override = process.env[name]?.trim();
+  return override || fallback;
+}
+
+export function nvidiaModelPrimary(): string {
+  return readModelEnv('NVIDIA_MODEL_PRIMARY', DEFAULT_NVIDIA_MODEL_PRIMARY);
+}
+
+export function nvidiaModelFallback(): string {
+  return readModelEnv('NVIDIA_MODEL_FALLBACK', DEFAULT_NVIDIA_MODEL_FALLBACK);
+}
+
+export const NVIDIA_MODEL_PRIMARY = nvidiaModelPrimary();
+export const NVIDIA_MODEL_FALLBACK = nvidiaModelFallback();
 
 export interface NvidiaMessage {
   role: 'system' | 'user' | 'assistant';
@@ -69,6 +92,35 @@ export function readNvidiaLLMKeyPool(): string[] {
   return [...pool];
 }
 
+function uniqueModels(models: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of models) {
+    const model = raw?.trim();
+    if (!model || seen.has(model)) continue;
+    seen.add(model);
+    out.push(model);
+  }
+  return out;
+}
+
+export function resolveNvidiaModelChain(requested?: string[]): string[] {
+  const primary = nvidiaModelPrimary();
+  const fallback = nvidiaModelFallback();
+  const base = requested && requested.length > 0 ? requested : [primary];
+  return uniqueModels([...base, fallback]);
+}
+
+function isModelUnavailable(status: number, detail: string): boolean {
+  if (status === 404) return true;
+  const text = detail.toLowerCase();
+  return (
+    text.includes('function not found') ||
+    text.includes('not found for account') ||
+    text.includes('degraded function')
+  );
+}
+
 // ─── Rate limiting ───
 // Nvidia LLM (integrate.api.nvidia.com) is capped at 40 RPM. A 1.6s gap
 // holds us at ~37.5 RPM, leaving headroom so timing jitter can't push us
@@ -110,10 +162,11 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
     throw new NvidiaLLMError('LABS_AUTOPILOT_TOKEN not set — cannot proxy LLM calls.', { attempts: 0 });
   }
 
-  const model = req.models && req.models.length > 0 ? req.models[0]! : NVIDIA_MODEL_PRIMARY;
+  const models = resolveNvidiaModelChain(req.models);
   const maxRetries = Math.max(1, req.maxRetriesPerKey ?? 3);
 
   let lastError = '';
+  let lastStatus = 0;
   let attempts = 0;
 
   // The Vercel proxy (/api/labs/llm) runs on the Pro plan with a 300s
@@ -123,79 +176,86 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
   const proxyBudget = Math.min(req.timeoutMs ?? 120_000, 280_000);
   const clientAbortMs = proxyBudget + 15_000;
 
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    await enforceRateLimit();
-    attempts++;
+  for (const model of models) {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      await enforceRateLimit();
+      attempts++;
 
-    const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), clientAbortMs);
-    const onExternalAbort = () => { ctrl.abort(); };
-    if (req.signal) {
-      if (req.signal.aborted) ctrl.abort();
-      else req.signal.addEventListener('abort', onExternalAbort, { once: true });
-    }
+      const ctrl = new AbortController();
+      const timeout = setTimeout(() => ctrl.abort(), clientAbortMs);
+      const onExternalAbort = () => { ctrl.abort(); };
+      if (req.signal) {
+        if (req.signal.aborted) ctrl.abort();
+        else req.signal.addEventListener('abort', onExternalAbort, { once: true });
+      }
 
-    try {
-      const res = await fetch(`${BASE_URL}/api/labs/llm`, {
-        method: 'POST',
-        headers: {
-          'x-labs-worker-token': TOKEN,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: req.messages,
-          model,
-          temperature: req.temperature ?? 0.4,
-          max_tokens: req.max_tokens ?? 800,
-          jsonMode: req.jsonMode ?? false,
-          timeoutMs: proxyBudget,
-        }),
-        signal: ctrl.signal,
-      });
+      try {
+        const res = await fetch(`${BASE_URL}/api/labs/llm`, {
+          method: 'POST',
+          headers: {
+            'x-labs-worker-token': TOKEN,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            messages: req.messages,
+            model,
+            temperature: req.temperature ?? 0.4,
+            max_tokens: req.max_tokens ?? 800,
+            jsonMode: req.jsonMode ?? false,
+            timeoutMs: proxyBudget,
+          }),
+          signal: ctrl.signal,
+        });
 
-      const data = (await res.json()) as {
-        ok: boolean;
-        content?: string;
-        model?: string;
-        attempts?: number;
-        error?: string;
-        status?: number;
-      };
-
-      if (data.ok && data.content) {
-        return {
-          content: data.content,
-          model: data.model || model,
-          keyIndex: 0,
-          attempts,
+        const data = (await res.json()) as {
+          ok: boolean;
+          content?: string;
+          model?: string;
+          attempts?: number;
+          error?: string;
+          status?: number;
         };
-      }
 
-      lastError = data.error || `HTTP ${res.status}`;
+        if (data.ok && data.content) {
+          return {
+            content: data.content,
+            model: data.model || model,
+            keyIndex: 0,
+            attempts,
+          };
+        }
 
-      // The proxy wraps the underlying Nvidia status in the JSON body
-      // (`data.status`) even when its own HTTP status differs. Use that to
-      // decide retryability so genuine 400/401s aren't retried needlessly.
-      const underlying = typeof data.status === 'number' ? data.status : res.status;
-      if (underlying === 400 || underlying === 401) break;
+        lastError = data.error || `HTTP ${res.status}`;
+        lastStatus = typeof data.status === 'number' ? data.status : res.status;
 
-      // Retry on 429, 5xx, or proxy errors
-      if (attempt < maxRetries - 1) {
-        const backoff = Math.min(15_000, 2000 * 2 ** attempt);
-        await new Promise((r) => setTimeout(r, backoff));
+        // The proxy wraps the underlying Nvidia status in the JSON body
+        // (`data.status`) even when its own HTTP status differs. Use that to
+        // decide retryability so genuine 400/401s aren't retried needlessly.
+        if (lastStatus === 400 || lastStatus === 401) break;
+
+        // A missing/retired function will not recover on retry — try the
+        // next distinct model instead of burning the remaining attempts.
+        if (isModelUnavailable(lastStatus, lastError)) break;
+
+        // Retry on 429, 5xx, or proxy errors
+        if (attempt < maxRetries - 1) {
+          const backoff = Math.min(15_000, 2000 * 2 ** attempt);
+          await new Promise((r) => setTimeout(r, backoff));
+        }
+      } catch (err) {
+        if (req.signal?.aborted) {
+          throw new NvidiaLLMError('Request aborted by caller.', { status: 408, attempts });
+        }
+        lastError = err instanceof Error ? err.message : String(err);
+        lastStatus = 0;
+        if (attempt < maxRetries - 1) {
+          const backoff = Math.min(15_000, 2000 * 2 ** attempt);
+          await new Promise((r) => setTimeout(r, backoff));
+        }
+      } finally {
+        clearTimeout(timeout);
+        req.signal?.removeEventListener('abort', onExternalAbort);
       }
-    } catch (err) {
-      if (req.signal?.aborted) {
-        throw new NvidiaLLMError('Request aborted by caller.', { status: 408, attempts });
-      }
-      lastError = err instanceof Error ? err.message : String(err);
-      if (attempt < maxRetries - 1) {
-        const backoff = Math.min(15_000, 2000 * 2 ** attempt);
-        await new Promise((r) => setTimeout(r, backoff));
-      }
-    } finally {
-      clearTimeout(timeout);
-      req.signal?.removeEventListener('abort', onExternalAbort);
     }
   }
 

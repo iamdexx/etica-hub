@@ -3,8 +3,8 @@ import { consumeLabsRateLimit } from '@/lib/labs/rate-limit';
 import {
   nvidiaChat,
   NvidiaError,
-  NVIDIA_MODEL_PRIMARY,
-  NVIDIA_MODEL_FALLBACK,
+  nvidiaModelPrimary,
+  nvidiaModelFallback,
   hasNvidiaKey,
 } from '@/lib/labs/nvidia';
 
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   try {
     // nvidiaChat handles retry + backoff on 429/5xx.
     const result = await nvidiaChat({
-      models: [NVIDIA_MODEL_FALLBACK, NVIDIA_MODEL_PRIMARY],
+      models: [nvidiaModelFallback(), nvidiaModelPrimary()],
       temperature: 0,
       max_tokens: 256,
       timeoutMs: 20_000,

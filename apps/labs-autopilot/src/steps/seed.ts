@@ -14,7 +14,7 @@
  * high-quality candidates.
  */
 
-import { nvidiaChat, NVIDIA_MODEL_PRIMARY, hasLLMProxy } from '../nvidia';
+import { nvidiaChat, nvidiaModelPrimary, hasLLMProxy } from '../nvidia';
 
 /** Polite User-Agent per academic API fair-use policies. */
 const UA = 'EticaHub-Labs/1.0 (https://eticahub.com; research-pipeline)';
@@ -248,10 +248,10 @@ export async function generateSeedPrompt(): Promise<SeedResult | null> {
     'Output ONE imperative research sentence:',
   ].join('\n');
 
-  // 550B only — per product requirement, no smaller-model fallbacks. The
-  // call is proxied through Vercel, where Nvidia is reachable, so 550B is
-  // no longer cold/unreachable from the GH Actions worker.
-  const SEED_MODELS = [NVIDIA_MODEL_PRIMARY] as const;
+  // Primary Nemotron first. nvidiaChat appends the distinct fallback model
+  // when the primary is missing or exhausted. The call is proxied through
+  // Vercel, where Nvidia is reachable from the GH Actions worker.
+  const SEED_MODELS = [nvidiaModelPrimary()] as const;
 
   let result: { content: string } | null = null;
   for (const model of SEED_MODELS) {

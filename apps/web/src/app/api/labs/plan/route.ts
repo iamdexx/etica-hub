@@ -4,7 +4,7 @@ import { gatherReferences, summarizeReferencesForPrompt, type Reference } from '
 import {
   nvidiaChat,
   NvidiaError,
-  NVIDIA_MODEL_PRIMARY,
+  nvidiaModelPrimary,
   hasNvidiaKey,
 } from '@/lib/labs/nvidia';
 
@@ -246,7 +246,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       if (remaining < 60_000) break; // not enough budget for another full pass
       try {
         const result = await nvidiaChat({
-          models: [NVIDIA_MODEL_PRIMARY],
+          models: [nvidiaModelPrimary()],
           temperature: 0.4,
           // Ceiling, not a target. A clean minified 3-sequence plan lands at
           // ~600-1550 tokens; 2048 leaves headroom and the salvage parser

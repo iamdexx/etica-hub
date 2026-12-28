@@ -17,7 +17,7 @@
  * a malformed follow-up.
  */
 
-import { nvidiaChat, NVIDIA_MODEL_PRIMARY, NVIDIA_MODEL_FALLBACK, hasLLMProxy } from '../nvidia';
+import { nvidiaChat, nvidiaModelPrimary, nvidiaModelFallback, hasLLMProxy } from '../nvidia';
 
 const MAX_PROMPT_CHARS = 280;
 // Nemotron 550B emits ~12 tokens/s, so even a short JSON branch plan
@@ -159,9 +159,9 @@ export async function proposeNextDirection(input: ExpansionInput): Promise<strin
   const system = systemPrompt(input.kind);
   const user = userPrompt(input);
 
-  const models = NVIDIA_MODEL_PRIMARY === NVIDIA_MODEL_FALLBACK
-    ? [NVIDIA_MODEL_PRIMARY]
-    : [NVIDIA_MODEL_PRIMARY, NVIDIA_MODEL_FALLBACK];
+  const primary = nvidiaModelPrimary();
+  const fallback = nvidiaModelFallback();
+  const models = primary === fallback ? [primary] : [primary, fallback];
 
   for (const model of models) {
     // Try twice per model: LLM output is stochastic (temperature=0.5),
@@ -315,9 +315,9 @@ export async function proposeBranchPlan(input: BranchInput): Promise<BranchPlan 
   const system = branchSystemPrompt();
   const user = branchUserPrompt(input);
 
-  const models = NVIDIA_MODEL_PRIMARY === NVIDIA_MODEL_FALLBACK
-    ? [NVIDIA_MODEL_PRIMARY]
-    : [NVIDIA_MODEL_PRIMARY, NVIDIA_MODEL_FALLBACK];
+  const primary = nvidiaModelPrimary();
+  const fallback = nvidiaModelFallback();
+  const models = primary === fallback ? [primary] : [primary, fallback];
 
   for (const model of models) {
     // Try twice per model: structured JSON output has a higher failure

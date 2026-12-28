@@ -34,6 +34,8 @@ name: Labs Autopilot
 #                                      QUEUED for hours; ticks are serialised
 #                                      by the concurrency group, so this is
 #                                      the lever for research throughput)
+#   NVIDIA_MODEL_PRIMARY             — optional Nemotron chat model override
+#   NVIDIA_MODEL_FALLBACK            — optional distinct fallback model override
 
 on:
   schedule:
@@ -63,6 +65,8 @@ jobs:
       LABS_AUTOPILOT_TOKEN: ${{ secrets.LABS_AUTOPILOT_TOKEN }}
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       NVIDIA_API_KEYS: ${{ secrets.NVIDIA_API_KEYS }}
+      NVIDIA_MODEL_PRIMARY: ${{ vars.NVIDIA_MODEL_PRIMARY }}
+      NVIDIA_MODEL_FALLBACK: ${{ vars.NVIDIA_MODEL_FALLBACK }}
     steps:
       - name: Guard — required secrets present
         id: guard

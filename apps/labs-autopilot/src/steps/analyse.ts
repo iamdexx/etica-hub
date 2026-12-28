@@ -10,8 +10,8 @@
 import {
   nvidiaChat,
   NvidiaLLMError,
-  NVIDIA_MODEL_FALLBACK,
-  NVIDIA_MODEL_PRIMARY,
+  nvidiaModelFallback,
+  nvidiaModelPrimary,
   hasLLMProxy,
 } from '../nvidia';
 
@@ -160,7 +160,7 @@ export async function analyseStructure(sequence: string, pdb: string): Promise<A
   // pLDDT confidence as the score, so analysis never blocks the pipeline.
   try {
     const result = await nvidiaChat({
-      models: [NVIDIA_MODEL_FALLBACK, NVIDIA_MODEL_PRIMARY],
+      models: [nvidiaModelFallback(), nvidiaModelPrimary()],
       temperature: 0.3,
       max_tokens: 60,
       timeoutMs: 60_000,

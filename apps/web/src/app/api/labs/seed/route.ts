@@ -19,7 +19,7 @@ import { NextRequest } from 'next/server';
 
 import { drawCampaign, type Campaign } from '@/lib/labs/campaign';
 import { editorialTitle } from '@/lib/labs/editorial';
-import { nvidiaChat, hasNvidiaKey, NvidiaError, NVIDIA_MODEL_PRIMARY } from '@/lib/labs/nvidia';
+import { nvidiaChat, hasNvidiaKey, NvidiaError, nvidiaModelPrimary } from '@/lib/labs/nvidia';
 import { requireWorkerAuth } from '@/lib/labs/worker-auth';
 
 export const runtime = 'nodejs';
@@ -106,10 +106,11 @@ function fallbackSeedResponse(reason: string, campaign: Campaign | null): Respon
   });
 }
 
-// 550B only — per product requirement, no smaller-model fallbacks. Nvidia
-// is reachable from Vercel (unlike the GH Actions worker), so 550B answers
-// reliably here.
-const SEED_MODELS = [NVIDIA_MODEL_PRIMARY] as const;
+// Primary Nemotron first. nvidiaChat appends the distinct fallback model
+// when the primary is missing or exhausted.
+function seedModels(): string[] {
+  return [nvidiaModelPrimary()];
+}
 
 function randomTopic(campaign: Campaign | null): string {
   const pool = campaign ? campaign.topics : TOPIC_POOL;
@@ -272,7 +273,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       lastFailure = lastFailure || 'deadline exceeded before a valid prompt';
       break;
     }
-    for (const model of SEED_MODELS) {
+    for (const model of seedModels()) {
       try {
         const result = await nvidiaChat({
           models: [model],

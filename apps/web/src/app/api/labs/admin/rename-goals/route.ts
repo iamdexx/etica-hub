@@ -11,6 +11,7 @@
 import { NextRequest } from 'next/server';
 
 import { getGoal, listGoals, updateGoal } from '@/lib/labs/goal-store';
+import { nvidiaChat, nvidiaModelPrimary } from '@/lib/labs/nvidia';
 import { requireWorkerAuth } from '@/lib/labs/worker-auth';
 
 export const runtime = 'nodejs';
@@ -40,16 +41,6 @@ async function generateTitle(
   parentTitle?: string,
   parentDescription?: string,
 ): Promise<string | null> {
-  const keys = (
-    process.env.NVIDIA_API_KEYS ??
-    process.env.NVIDIA_API_KEY ??
-    ''
-  )
-    .split(',')
-    .filter(Boolean);
-  if (!keys.length) return null;
-  const key = keys[Math.floor(Math.random() * keys.length)];
-
   const contextBlock = parentTitle
     ? `\nParent research topic: ${parentTitle.slice(0, 200)}` +
       (parentDescription ? `\nParent description: ${parentDescription.slice(0, 300)}` : '')
@@ -80,27 +71,15 @@ async function generateTitle(
     contextBlock;
 
   try {
-    const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${key}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'nvidia/nemotron-3-ultra-550b-a55b',
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 80,
-        temperature: 0.3,
-      }),
+    const result = await nvidiaChat({
+      models: [nvidiaModelPrimary()],
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 80,
+      temperature: 0.3,
+      timeoutMs: 20_000,
+      maxRetriesPerKey: 2,
     });
-    if (!res.ok) {
-      console.error(`[rename-goals] Nvidia ${res.status}: ${await res.text().catch(() => '')}`);
-      return null;
-    }
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const text = data.choices?.[0]?.message?.content?.trim().replace(/^["']|["']$/g, '');
+    const text = result.content.trim().replace(/^["']|["']$/g, '');
     if (!text || text.length > 140) {
       console.error(`[rename-goals] bad LLM output: ${text?.slice(0, 50) ?? 'empty'}`);
       return null;

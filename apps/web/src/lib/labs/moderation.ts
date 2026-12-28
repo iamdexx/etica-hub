@@ -15,7 +15,7 @@
  *      (`operator-hidden` / `operator-approved`).
  */
 
-import { nvidiaChat, NvidiaError } from './nvidia';
+import { nvidiaChat, NvidiaError, nvidiaModelFallback, nvidiaModelPrimary } from './nvidia';
 
 /* ------------------------------------------------------------------ */
 /*  Status                                                             */
@@ -149,8 +149,6 @@ export function runHardDenylist(text: string): DenylistResult {
 /*  Layer 2: biomedical-scope gate (Nvidia Nemotron)                   */
 /* ------------------------------------------------------------------ */
 
-const BIOMED_GATE_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
-const BIOMED_GATE_FALLBACK_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
 const BIOMED_GATE_TIMEOUT_MS = 6000;
 
 const BIOMED_GATE_SYSTEM = `You are a biomedical-scope classifier for EticaLabs, a community research platform.
@@ -190,7 +188,7 @@ export async function runBiomedicalGate(
   }
   try {
     const result = await nvidiaChat({
-      models: [BIOMED_GATE_MODEL, BIOMED_GATE_FALLBACK_MODEL],
+      models: [nvidiaModelPrimary(), nvidiaModelFallback()],
       temperature: 0,
       max_tokens: 4,
       timeoutMs: BIOMED_GATE_TIMEOUT_MS,

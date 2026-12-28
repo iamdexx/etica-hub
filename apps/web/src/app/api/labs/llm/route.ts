@@ -12,7 +12,7 @@
 
 import { NextRequest } from 'next/server';
 
-import { nvidiaChat, hasNvidiaKey, NVIDIA_MODEL_PRIMARY } from '@/lib/labs/nvidia';
+import { nvidiaChat, hasNvidiaKey, nvidiaModelPrimary } from '@/lib/labs/nvidia';
 import { requireWorkerAuth } from '@/lib/labs/worker-auth';
 
 export const runtime = 'nodejs';
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     return Response.json({ ok: false, error: 'messages array required' }, { status: 400 });
   }
 
-  const model = body.model || NVIDIA_MODEL_PRIMARY;
+  const model = body.model || nvidiaModelPrimary();
   // Keep a little headroom below the 300s function wall so we return a
   // clean JSON error instead of being hard-killed mid-request.
   const timeoutMs = Math.min(body.timeoutMs ?? 120_000, 285_000);
