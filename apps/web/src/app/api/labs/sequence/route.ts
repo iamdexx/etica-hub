@@ -7,6 +7,8 @@ import {
   nvidiaModelFallback,
   hasNvidiaKey,
 } from '@/lib/labs/nvidia';
+import { LABS_GUARDRAILS_REJECT_MESSAGE } from '@/lib/labs/guardrails';
+import { runHardDenylist, runNemoGuardrails } from '@/lib/labs/moderation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,6 +60,15 @@ export async function POST(req: NextRequest): Promise<Response> {
       { error: `Prompt must be ${MAX_PROMPT_CHARS} characters or fewer.` },
       { status: 400, headers: limit.headers },
     );
+  }
+
+  const deny = runHardDenylist(prompt);
+  if (!deny.ok) {
+    return json({ error: LABS_GUARDRAILS_REJECT_MESSAGE }, { status: 403, headers: limit.headers });
+  }
+  const promptRails = await runNemoGuardrails(prompt);
+  if (!promptRails.allowed) {
+    return json({ error: LABS_GUARDRAILS_REJECT_MESSAGE }, { status: 403, headers: limit.headers });
   }
 
   // Always try the local extractor first — if the prompt already contains a
