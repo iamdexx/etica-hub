@@ -143,7 +143,7 @@ Deploy — from the app (preferred)
 2. Check the pre-flight (keeper ETH/EGAZ vs live gas, RPC chain ids, roles,
    dispatch token). Owner / validator / guardian default to `BRIDGE_ROLES`
    in `packages/shared/src/addresses.ts`; the validator and guardian keys
-   were generated on the agent droplet (`/root/eticahub-keys/*.env`).
+   were generated on the agent host, never committed to the repo.
 3. Sign *pre-flight only* — the wallet signs an EIP-712 `BridgeDeploy`
    message, `/api/bridge/deploy` checks it recovers to the keeper, burns the
    nonce in Redis and dispatches the `Bridge deploy` workflow with
@@ -180,7 +180,7 @@ Agents (on the VPS)
 
 ```bash
 cd infra/hyperlane/agents
-cp .env.example .env && $EDITOR .env      # VALIDATOR_KEY from /root/eticahub-keys/validator.env, RELAYER_KEY, RELAYER_WHITELIST from etica-config.yaml
+cp .env.example .env && $EDITOR .env      # VALIDATOR_KEY from the agent-host key files (generated on the host, never committed), RELAYER_KEY, RELAYER_WHITELIST from etica-config.yaml
 mkdir -p data && chown -R 1000:1000 data   # the agent image runs as uid 1000; root-owned bind mounts -> "/hyperlane_db/LOG: Permission denied" crash loop
 docker compose up -d
 docker compose logs -f                    # validators: "announced signature storage location"

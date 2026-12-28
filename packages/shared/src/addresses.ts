@@ -310,8 +310,8 @@ export const TREASURY_ADDRESS: Address = '0xB2B4bC9d02970A55efF64C2D84c622c87967
 /**
  * Off-chain roles of the USDC.e Hyperlane route (public addresses only).
  * Keys: keeper in the GitHub `harvest-live` environment; validator and
- * guardian generated on the agent droplet (`/root/eticahub-keys`), never in
- * the repo. `infra/hyperlane/deploy.sh` refuses to run unless owner, keeper
+ * guardian generated on the agent host, never committed to the repo.
+ * `infra/hyperlane/deploy.sh` refuses to run unless owner, keeper
  * and validator are distinct.
  */
 export const BRIDGE_ROLES = {
