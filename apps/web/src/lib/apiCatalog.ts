@@ -121,6 +121,13 @@ export const LABS_ENDPOINTS: EndpointRow[] = [
   },
   {
     method: 'GET',
+    pathTemplate: '/api/labs/search?q=…&scope=labs,explorer,seo',
+    example: '/api/labs/search?q=kras&limit=5',
+    summary:
+      'Semantic search across the Labs archive, Explorer, and SEO pages. Uses NVIDIA embeddings + rerank when configured; falls back to keyword search.',
+  },
+  {
+    method: 'GET',
     pathTemplate: '/api/labs/archive/[id]',
     example: '/api/labs/archive/latest',
     summary:
