@@ -490,7 +490,7 @@ export default function LabsPage() {
   return (
     <div className="space-y-10">
       {/* ── Hero ── */}
-      <section className="relative">
+      <section className="relative overflow-x-clip">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-24 -top-24 h-72 w-[34rem] rounded-full bg-brand-accent/15 blur-3xl"
@@ -626,7 +626,7 @@ export default function LabsPage() {
                   type="button"
                   onClick={handlePlan}
                   disabled={planLoading || prompt.trim().length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-400/15 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-400/15 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {planLoading ? 'Planning\u2026' : plan ? 'Replan' : 'Create plan'}
                 </button>
@@ -634,7 +634,7 @@ export default function LabsPage() {
                   type="button"
                   onClick={handleAutopilot}
                   disabled={autopilotLoading || prompt.trim().length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-400/15 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-4 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-400/15 disabled:cursor-not-allowed disabled:opacity-50"
                   title="Submit to the public Autopilot feed — agents plan, fold, and post results in real time"
                 >
                   {autopilotLoading ? 'Submitting\u2026' : 'Run on Autopilot'}
@@ -1041,7 +1041,7 @@ function EnginePill({
       title={description}
       disabled={!configured && id !== 'auto'}
       className={[
-        'rounded-full border px-3 py-1.5 text-xs font-medium transition',
+        'inline-flex min-h-[44px] items-center rounded-full border px-4 py-1.5 text-xs font-medium transition',
         active
           ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200'
           : configured || id === 'auto'

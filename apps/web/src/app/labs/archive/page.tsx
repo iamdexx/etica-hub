@@ -179,13 +179,13 @@ export default function LabsArchivePage(): JSX.Element {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/labs/market"
-            className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/85 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/85 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
           >
             Marketplace
           </Link>
           <Link
             href="/labs"
-            className="rounded-full border border-white/[0.07] bg-transparent px-4 py-2 text-sm font-medium text-white/65 transition-colors hover:border-white/20 hover:text-white"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-white/[0.07] bg-transparent px-4 py-2 text-sm font-medium text-white/65 transition-colors hover:border-white/20 hover:text-white"
           >
             Back to Labs
           </Link>
@@ -203,7 +203,7 @@ export default function LabsArchivePage(): JSX.Element {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="peptide, kinase, inhibitor…"
-              className="w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-emerald-400/50 focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-emerald-400/50 focus:outline-none"
             />
           </label>
           <label className="block">
@@ -214,7 +214,7 @@ export default function LabsArchivePage(): JSX.Element {
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               placeholder="PD-L1, TNF-α, EGFR…"
-              className="w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-emerald-400/50 focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-emerald-400/50 focus:outline-none"
             />
           </label>
           <label className="block">
@@ -224,7 +224,7 @@ export default function LabsArchivePage(): JSX.Element {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as 'auto' | 'date' | 'relevance' | 'score')}
-              className="w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white focus:border-emerald-400/50 focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white focus:border-emerald-400/50 focus:outline-none"
             >
               <option value="auto">Best match</option>
               <option value="date">Newest</option>
@@ -232,12 +232,12 @@ export default function LabsArchivePage(): JSX.Element {
               <option value="relevance">Relevance</option>
             </select>
           </label>
-          <label className="flex items-end gap-2 pb-2">
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 sm:items-end sm:pb-2">
             <input
               type="checkbox"
               checked={mintedOnly}
               onChange={(e) => setMintedOnly(e.target.checked)}
-              className="h-4 w-4 rounded border-white/20 bg-black/20 accent-emerald-400"
+              className="h-5 w-5 rounded border-white/20 bg-black/20 accent-emerald-400"
             />
             <span className="text-sm text-white/70">Minted only</span>
           </label>
@@ -248,7 +248,7 @@ export default function LabsArchivePage(): JSX.Element {
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as 'published' | 'draft' | 'all')}
-              className="w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white focus:border-emerald-400/50 focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-white/[0.07] bg-black/20 px-3 py-2 text-sm text-white focus:border-emerald-400/50 focus:outline-none"
             >
               <option value="published">Published (verified + grounded)</option>
               <option value="draft">Drafts (unverified)</option>
