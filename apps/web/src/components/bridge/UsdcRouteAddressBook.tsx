@@ -97,7 +97,7 @@ function AddressRow({ row }: { row: Row }) {
         href={`${row.href}/${row.address}`}
         target={external ? '_blank' : undefined}
         rel={external ? 'noopener noreferrer' : undefined}
-        className="shrink-0 font-mono text-xs text-brand-accent hover:underline"
+        className="inline-flex min-h-[44px] shrink-0 items-center px-1 font-mono text-xs text-brand-accent hover:underline"
         title={row.address}
       >
         {short}
