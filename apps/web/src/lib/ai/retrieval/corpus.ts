@@ -16,7 +16,9 @@ import type { RetrievalDocument, RetrievalScope } from './types';
 
 const MAINNET_CHAIN_ID = 61803;
 const ZERO = '0x0000000000000000000000000000000000000000';
-const LABS_CORPUS_LIMIT = 80;
+/** `searchArchive` caps each page at 200; page until the published set is exhausted. */
+const LABS_PAGE_SIZE = 200;
+const LABS_CORPUS_MAX = 2_000;
 
 const EXPLORER_PAGES: Array<{ href: string; title: string; text: string }> = [
   {
@@ -211,12 +213,18 @@ export function seoStaticDocuments(): RetrievalDocument[] {
 
 export async function loadLabsDocuments(): Promise<RetrievalDocument[]> {
   try {
-    const archive = await searchArchive({
-      status: 'published',
-      sort: 'date',
-      limit: LABS_CORPUS_LIMIT,
-    });
-    return archive.results.map(labsDocument);
+    const docs: RetrievalDocument[] = [];
+    for (let offset = 0; offset < LABS_CORPUS_MAX; offset += LABS_PAGE_SIZE) {
+      const archive = await searchArchive({
+        status: 'published',
+        sort: 'date',
+        limit: LABS_PAGE_SIZE,
+        offset,
+      });
+      docs.push(...archive.results.map(labsDocument));
+      if (archive.results.length < LABS_PAGE_SIZE || docs.length >= archive.total) break;
+    }
+    return docs.slice(0, LABS_CORPUS_MAX);
   } catch {
     return [];
   }

@@ -50,6 +50,18 @@ describe('/api/labs/search', () => {
     );
   });
 
+  it('rejects a JSON null POST body with 400 instead of throwing', async () => {
+    const res = await POST(
+      new NextRequest('http://localhost/api/labs/search', {
+        method: 'POST',
+        body: 'null',
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.search).not.toHaveBeenCalled();
+  });
+
   it('accepts POST bodies and never 500s when search throws', async () => {
     mocks.search.mockRejectedValueOnce(new Error('unexpected'));
     const res = await POST(

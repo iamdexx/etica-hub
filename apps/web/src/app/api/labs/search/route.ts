@@ -88,12 +88,22 @@ export async function GET(req: NextRequest): Promise<Response> {
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
-  let body: { q?: unknown; query?: unknown; limit?: unknown; scopes?: unknown; scope?: unknown };
+  let parsed: unknown;
   try {
-    body = (await req.json()) as typeof body;
+    parsed = await req.json();
   } catch {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 });
   }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return Response.json({ error: 'JSON object body required' }, { status: 400 });
+  }
+  const body = parsed as {
+    q?: unknown;
+    query?: unknown;
+    limit?: unknown;
+    scopes?: unknown;
+    scope?: unknown;
+  };
   return runSearch(req, {
     q: typeof body.q === 'string' ? body.q : body.query,
     limit: body.limit,
