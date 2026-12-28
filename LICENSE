@@ -1,21 +1,84 @@
 EticaHub Proprietary License v1.0
 ==================================
 
-Copyright (c) 2024-2025 EticaHub. All rights reserved.
+Copyright (c) 2024-2026 EticaHub. All rights reserved.
 
-THIS REPOSITORY IS PROPRIETARY AND SOURCE-AVAILABLE.
+THIS LICENSE COVERS FIRST-PARTY ETICAHUB APPLICATION CODE ONLY.
 
-The source code, configuration, scripts, smart contracts, documentation,
-designs, and other materials in this repository (collectively, the
-"Software") are published publicly for the limited purpose of inspection,
-security review, and public audit. No license, express or implied, is
-granted under this License to use, run, fork, modify, redistribute,
-sublicense, sell, or otherwise exploit the Software in whole or in part,
-except as expressly set out in this License.
+First-party Etica Hub application code in this repository is proprietary
+and source-available. That first-party code — including Etica Labs
+(`apps/labs-autopilot`, and the Labs routes, engines, and UI in
+`apps/web`), the web frontend, API routes, backend workers, and
+proprietary branding and assets — is published publicly for the limited
+purpose of inspection, security review, and public audit. No license,
+express or implied, is granted under this License to use, run, fork,
+modify, redistribute, sublicense, sell, or otherwise exploit that
+first-party code in whole or in part, except as expressly set out in
+this License. All rights not expressly granted are reserved.
 
-For commercial licensing inquiries, contact the EticaHub treasury at
-on-chain address 0xB2B4bC9d02970A55efF64C2D84c622c87967C19D
-or via the EticaHub project at https://eticahub.com.
+Smart contracts, verified-source bundles, vendored libraries, and other
+third-party components identified in Section 0 are NOT licensed under
+this License. Those files remain governed strictly by their respective
+SPDX headers and upstream open-source (or other upstream) licenses,
+which take precedence for those files. See also the accompanying NOTICE
+file for third-party attributions.
+
+For commercial licensing inquiries concerning the proprietary
+first-party code, contact the EticaHub treasury at on-chain address
+0xB2B4bC9d02970A55efF64C2D84c622c87967C19D or via the EticaHub project
+at https://eticahub.com.
+
+--------------------------------------------------------------------------
+0. Scope: proprietary code and open-source carve-outs
+--------------------------------------------------------------------------
+
+   This License applies to first-party Etica Hub application code and
+   related proprietary materials, including without limitation:
+
+   (a) Etica Labs, including `apps/labs-autopilot` and the Labs routes,
+       engines, workers, and UI in `apps/web`;
+   (b) the EticaHub web frontend, API routes, and related application
+       code in `apps/web`;
+   (c) backend workers and services, including indexers, keepers,
+       watchers, the order-book API, explorer API, miner application
+       code, and similar first-party apps under `apps/`;
+   (d) first-party shared TypeScript packages such as `packages/shared`;
+   (e) proprietary branding, logos, marks, trade dress, and first-party
+       documentation and assets, subject to Section 5.
+
+   The following materials are carved out of this License. For each
+   carved-out file, the SPDX license identifier in that file (or, if
+   none is present, the upstream license of the component from which
+   the file was taken) governs exclusively and takes precedence over
+   this License:
+
+   (a) smart contracts and related Solidity sources under
+       `packages/contracts/` and `packages/trading-contracts/`,
+       including first-party contracts that carry an open-source SPDX
+       identifier (for example GPL-3.0, GPL-2.0-or-later, or MIT);
+   (b) verified-source and Sourcify bundles under
+       `apps/web/public/verified/` and
+       `docs/submissions/sourcify-bundle/`;
+   (c) vendored or submodule dependencies, including Uniswap v2-core
+       and v2-periphery, UniswapX, Permit2, OpenZeppelin Contracts,
+       Solmate, and forge-std;
+   (d) third-party mining engines downloaded or referenced by
+       `apps/miner` (XMRig under GPL-3.0; lolMiner under its upstream
+       license agreement);
+   (e) other third-party or vendored dependencies, including LGPL/MPL
+       runtime components such as `@img/sharp-libvips-*`.
+
+   Nothing in this License limits, conditions, or overrides the rights
+   granted by those upstream licenses for the carved-out files. If a
+   provision of this License conflicts with an applicable SPDX or
+   upstream license for a carved-out file, the SPDX or upstream license
+   controls for that file.
+
+   Interacting with deployed smart contracts on a public blockchain,
+   including contracts whose source is published in this repository, is
+   governed by those contracts' own licenses and by the applicable
+   chain, and is not a grant of rights in the proprietary first-party
+   application code.
 
 --------------------------------------------------------------------------
 1. Definitions
@@ -37,7 +100,12 @@ or via the EticaHub project at https://eticahub.com.
    "EticaResearchMarkets", and any associated logos, marks, or
    trade dress.
 
-   "Software" has the meaning given in the preamble above.
+   "Software" means the first-party Etica Hub application code and
+   proprietary materials described in Section 0. "Software" does not
+   include the carved-out smart contracts, verified-source bundles,
+   vendored libraries, or other third-party components identified in
+   Section 0, except to the extent a file is first-party code that
+   does not carry a superseding SPDX or upstream license.
 
    "You" means the individual or legal entity exercising rights under
    this License.
@@ -70,23 +138,27 @@ or via the EticaHub project at https://eticahub.com.
    (e) Submit Contributions to EticaHub on the terms set out in
        Section 7.
 
-   No other use is permitted under this License. In particular, and
-   without limitation, the following are NOT permitted without a
-   Commercial License:
+   No other use of the Software is permitted under this License. In
+   particular, and without limitation, the following are NOT permitted
+   without a Commercial License:
 
    - Running the Software, in original or modified form, on any
      production, staging, test, or local network for any purpose other
      than read-only inspection of compiled artifacts;
-   - Deploying any smart contract derived from the Software to any
-     blockchain;
    - Operating any website, service, bot, indexer, frontend, backend,
      API, or other system that incorporates or is materially based on
      the Software;
-   - Creating, distributing, or maintaining a fork of this repository
+   - Creating, distributing, or maintaining a fork of the Software
      for any purpose other than a sealed local audit copy;
    - Incorporating the Software, in original or modified form, into
      any other software product;
    - Selling, sublicensing, or transferring rights to the Software.
+
+   The restrictions in this Section 2 apply only to the Software as
+   defined in Section 1. They do not apply to carved-out files, which
+   remain usable under their own SPDX or upstream licenses, including
+   the right to deploy, run, modify, and redistribute those files as
+   those licenses allow.
 
 --------------------------------------------------------------------------
 3. Commercial License
@@ -144,6 +216,10 @@ or via the EticaHub project at https://eticahub.com.
    and any Commercial License, and terminates all rights granted to
    you immediately and without notice.
 
+   This Section 4 applies to rights granted under this License in the
+   Software. It does not modify the terms of any SPDX or upstream
+   license that independently governs a carved-out file.
+
 --------------------------------------------------------------------------
 5. EticaHub Marks
 --------------------------------------------------------------------------
@@ -154,6 +230,9 @@ or via the EticaHub project at https://eticahub.com.
    may not use the EticaHub Marks in a manner that suggests sponsorship,
    endorsement, or affiliation without prior written permission from
    EticaHub.
+
+   Open-source licenses covering carved-out files do not grant any
+   right to use the EticaHub Marks.
 
 --------------------------------------------------------------------------
 6. Patents
@@ -169,19 +248,29 @@ or via the EticaHub project at https://eticahub.com.
    granted to you under this License and any Commercial License
    terminate immediately.
 
+   Patent grants, if any, that arise under an SPDX or upstream license
+   for a carved-out file are governed solely by that license.
+
 --------------------------------------------------------------------------
 7. Contributions
 --------------------------------------------------------------------------
 
-   By submitting any Contribution to this repository (including pull
-   requests, issues, suggested edits, code review comments, and
-   discussions), you irrevocably assign to EticaHub a perpetual,
-   worldwide, non-exclusive, royalty-free, sublicensable, transferable
-   license to use, modify, distribute, relicense, and commercially
-   exploit your Contribution under this License, under any future
-   version of this License, and under any other terms EticaHub
+   By submitting any Contribution of first-party Software to this
+   repository (including pull requests, issues, suggested edits, code
+   review comments, and discussions), you irrevocably assign to EticaHub
+   a perpetual, worldwide, non-exclusive, royalty-free, sublicensable,
+   transferable license to use, modify, distribute, relicense, and
+   commercially exploit your Contribution under this License, under any
+   future version of this License, and under any other terms EticaHub
    chooses. You represent that you have all rights necessary to grant
    this license.
+
+   A Contribution that consists of or modifies a carved-out file is
+   licensed under the same SPDX or upstream license that governs that
+   file, unless you and EticaHub expressly agree otherwise in writing.
+   EticaHub will not treat an open-source SPDX header on a carved-out
+   file as relicensed under this proprietary License by virtue of a
+   Contribution.
 
    EticaHub may, but is not required to, accept, merge, modify, or
    distribute any Contribution.
@@ -210,6 +299,9 @@ or via the EticaHub project at https://eticahub.com.
    7 (Contributions), 10 (No Warranty), 11 (Limitation of Liability),
    and 12 (Governing Law) survive termination.
 
+   Termination of this License does not terminate rights independently
+   granted by an SPDX or upstream license for a carved-out file.
+
 --------------------------------------------------------------------------
 10. No Warranty
 --------------------------------------------------------------------------
@@ -220,6 +312,9 @@ or via the EticaHub project at https://eticahub.com.
    NON-INFRINGEMENT. ETICAHUB MAKES NO REPRESENTATION OR WARRANTY THAT
    THE SOFTWARE IS FREE FROM DEFECTS, ERRORS, OR VULNERABILITIES, OR
    THAT IT WILL OPERATE UNINTERRUPTED OR ERROR-FREE.
+
+   Carved-out files are provided under the warranty disclaimers of
+   their own SPDX or upstream licenses.
 
 --------------------------------------------------------------------------
 11. Limitation of Liability
@@ -254,4 +349,8 @@ or via the EticaHub project at https://eticahub.com.
    and supersedes any prior agreement or understanding, oral or
    written.
 
+   This Section 13 does not supersede the SPDX or upstream licenses
+   that govern carved-out files.
+
 Required Notice: Copyright EticaHub (https://eticahub.com)
+See NOTICE for third-party attributions.

@@ -1,0 +1,18 @@
+packages/trading-contracts — GPL-2.0-or-later
+=============================================
+
+This package is not covered by the EticaHub Proprietary License.
+
+First-party Solidity in src/, script/, and test/ carries:
+
+  SPDX-License-Identifier: GPL-2.0-or-later
+
+That includes OrderRegistry.sol and EticaProtocolFeeController.sol.
+
+Vendored UniswapX (lib/uniswapx) remains under UniswapX's upstream
+license (repository LICENSE GPL-3.0; source files commonly
+GPL-2.0-or-later). Nested UniswapX dependencies keep their own
+licenses, including Permit2 (MIT), OpenZeppelin (MIT), and Solmate
+(AGPL-3.0-only).
+
+See the repository root LICENSE (Section 0) and NOTICE.

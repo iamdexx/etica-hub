@@ -1,0 +1,146 @@
+EticaHub — Third-Party Notices
+==============================
+
+This file attributes third-party and open-source components used by,
+vendored in, published with, or downloaded by the EticaHub repository.
+First-party Etica Hub application code (including Etica Labs, the web
+frontend, API routes, backend workers, and proprietary branding) is
+covered by the EticaHub Proprietary License in LICENSE. The components
+below remain under their own upstream licenses.
+
+Where a file in this repository carries an SPDX-License-Identifier, that
+identifier controls for that file.
+
+--------------------------------------------------------------------------
+Smart-contract libraries and protocol code
+--------------------------------------------------------------------------
+
+Uniswap v2-core
+  License: GPL-3.0
+  Source:  https://github.com/Uniswap/v2-core
+  Use:     git submodule at packages/contracts/lib/v2-core; EticaSwap V2
+           pair/factory design in packages/contracts/src/swap/ is derived
+           from Uniswap V2 and is published under GPL-3.0.
+
+Uniswap v2-periphery
+  License: GPL-3.0
+  Source:  https://github.com/Uniswap/v2-periphery
+  Use:     git submodule at packages/contracts/lib/v2-periphery; EticaSwap
+           router, library, and WETH-style wrapper patterns in
+           packages/contracts/src/swap/ are derived from Uniswap V2
+           periphery and are published under GPL-3.0.
+
+UniswapX
+  License: GPL-3.0 (repository LICENSE); source files commonly carry
+           SPDX GPL-2.0-or-later
+  Source:  https://github.com/Uniswap/UniswapX
+  Use:     git submodule at packages/trading-contracts/lib/uniswapx.
+           DutchOrderReactor and related UniswapX contracts are deployed
+           from this upstream code. First-party trading contracts
+           OrderRegistry.sol and EticaProtocolFeeController.sol carry
+           SPDX GPL-2.0-or-later.
+
+Permit2
+  License: MIT
+  Source:  https://github.com/Uniswap/permit2
+  Use:     git submodule at packages/contracts/lib/permit2; deployed
+           verbatim as the signature-transfer / allowance contract used
+           by the trading stack.
+
+OpenZeppelin Contracts
+  License: MIT
+  Source:  https://github.com/OpenZeppelin/openzeppelin-contracts
+  Use:     git submodule at packages/contracts/lib/openzeppelin-contracts;
+           imported by MIT-licensed first-party contracts (ETX, stETX,
+           bridge, Labs NFTs, stableswap, and others).
+
+Solmate
+  License: AGPL-3.0-only
+  Source:  https://github.com/transmissions11/solmate
+  Use:     vendored inside UniswapX and reproduced in verified / Sourcify
+           bundles under apps/web/public/verified/ and
+           docs/submissions/sourcify-bundle/ (for example ERC20.sol,
+           Owned.sol, SafeTransferLib.sol, FixedPointMathLib.sol).
+
+Curve StableSwap math (reference)
+  License: Curve's published StableSwap contracts have used several
+           upstream licenses over time; this notice records the
+           mathematical reference only.
+  Source:  https://github.com/curvefi/curve-contract
+           https://docs.curve.finance/
+  Use:     packages/contracts/src/stableswap/EticaStableSwap.sol
+           implements a two-coin, rate-aware Curve-style stableswap
+           invariant. The EticaHub implementation file itself is
+           published under SPDX MIT.
+
+forge-std
+  License: MIT OR Apache-2.0
+  Source:  https://github.com/foundry-rs/forge-std
+  Use:     vendored at packages/contracts/lib/forge-std.
+
+--------------------------------------------------------------------------
+First-party Solidity SPDX map (packages/contracts/src)
+--------------------------------------------------------------------------
+
+GPL-3.0
+  packages/contracts/src/swap/
+  packages/contracts/src/direct/
+  packages/contracts/src/v2/
+  packages/contracts/src/research/ResearchSubscription.sol
+
+MIT
+  remaining first-party contracts under packages/contracts/src,
+  including etx/, stableswap/, bridge/, labs/, launchpad/,
+  research-markets/, wres/, pool/, governance/, and atomic-swap/.
+
+GPL-2.0-or-later
+  packages/trading-contracts/src/OrderRegistry.sol
+  packages/trading-contracts/src/EticaProtocolFeeController.sol
+
+Verified and Sourcify bundles under apps/web/public/verified/ and
+docs/submissions/sourcify-bundle/ reproduce the SPDX headers of the
+deployed sources, including AGPL-3.0-only Solmate files.
+
+--------------------------------------------------------------------------
+Mining engines (apps/miner)
+--------------------------------------------------------------------------
+
+XMRig
+  License: GPL-3.0
+  Source:  https://github.com/xmrig/xmrig
+  Use:     downloaded on first run by the EticaHub Miner for RandomX
+           (ETI) CPU mining. Not relicensed under the EticaHub
+           Proprietary License.
+
+lolMiner
+  License: lolMiner License Agreement (closed-source freeware;
+           Copyright (c) Lolliedieb). Redistribution, modification, and
+           reverse engineering are restricted by that agreement.
+  Source:  https://github.com/Lolliedieb/lolMiner-releases
+  Use:     downloaded on first run by the EticaHub Miner for etchash
+           (EGAZ) GPU mining on Windows and Linux.
+
+--------------------------------------------------------------------------
+Runtime / native dependencies
+--------------------------------------------------------------------------
+
+sharp / libvips platform packages
+  Packages: @img/sharp-libvips-* (and related @img/sharp-* binaries)
+  License:  Apache-2.0 AND LGPL-3.0-or-later (libvips and bundled
+            native libraries; some codec components may also carry
+            MPL or other upstream terms as published by sharp)
+  Source:   https://github.com/lovell/sharp
+            https://github.com/libvips/libvips
+  Use:      transitive native image-processing binaries pulled in by
+            the Next.js / web toolchain.
+
+Other npm, Cargo, and Foundry dependencies remain under the licenses
+declared by their respective packages.
+
+--------------------------------------------------------------------------
+Trademarks
+--------------------------------------------------------------------------
+
+Uniswap, Permit2, OpenZeppelin, Curve, XMRig, lolMiner, Solmate, and
+other third-party names are the property of their respective owners.
+Their appearance in this NOTICE is for attribution only.

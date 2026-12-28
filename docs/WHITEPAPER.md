@@ -175,7 +175,7 @@ EticaSwap's Market tab handles immediate one-shot swaps against the AMM. Everyth
 | [UniswapX `DutchOrderReactor`](https://github.com/Uniswap/UniswapX) | Uniswap Labs audit set | Settles pre-signed Dutch orders. Pulls input via Permit2, swaps through the EticaSwap Router, pushes output to the maker. | **Deployed** at `0xE2fc7EAcEB0146560bfcf46CC5B167df60E970B8` |
 | `EticaProtocolFeeController` | — (~115-line contract, active at 10 BPS) | ETX-denominated protocol fee on UniswapX fills. Currently set to **10 BPS (0.10%)**; hard-capped at 100 BPS (1%) on-chain. | **Deployed** at `0xB9a4FbfC4cA598Be18e09bb9C0Cf19e4a1A4350a` |
 | `OrderRegistry` | — (append-only log, no fund-handling) | On-chain append-only log of posted order envelopes + batch ids. Canonical data source for `/trade/orders` and keepers when the off-chain book is offline. | **Deployed** at `0xA6f3e48Cf31DcE3a8d36659f5bC6a61785c404a9` |
-| Order book API + reference keeper | open source, `apps/orderbook` + `apps/keeper` | Stores signed orders (off-chain), serves them to fillers, and runs one reference filler. Anyone else can run a filler. | Live |
+| Order book API + reference keeper | proprietary first-party services, `apps/orderbook` + `apps/keeper` | Stores signed orders (off-chain), serves them to fillers, and runs one reference filler. Anyone else can run a filler against the on-chain `OrderRegistry` (GPL-2.0-or-later). | Live |
 
 Full design and the case against each alternative (on-chain order book, custodial bot, etc.) lives in [`docs/TRADING.md`](./TRADING.md).
 
@@ -878,7 +878,7 @@ This section is non-exhaustive. ETX and EticaHub are **experimental software** a
   1. **Comprehensively sanctioned jurisdictions (KP / SY / CU / IR).** The entire EticaHub frontend is rewritten to a compliance notice for visitors whose IP geolocates to North Korea, Syria, Cuba, or Iran. Every path on the site (including `/swap`, `/pool`, `/trade`, `/labs`, `/explorer`, `/whitepaper`) is unavailable.
   2. **United States.** The stETX-related surfaces are suppressed: `/stake` and `/farms` rewrite to the compliance notice; on `/swap` stETX is removed from both pickers; on `/pool` the stETX/ETX stableswap LP card is hidden, stETX is rejected as a custom ERC20 in the V2 pair selector, and any user-held LP position whose underlying tokens include stETX is filtered out of the positions list. There is no exit affordance — the gate is a single uniform suppression of stETX from the frontend rather than a "no new entry, free exit" posture.
 
-  The underlying smart contracts remain permissionless, open-source, and reachable on-chain regardless of jurisdiction; both layers are frontend access policies, not protocol-level restrictions. See [`apps/web/src/lib/geoBlock.ts`](../apps/web/src/lib/geoBlock.ts), [`apps/web/src/lib/geoBlockServer.ts`](../apps/web/src/lib/geoBlockServer.ts), and [`apps/web/src/middleware.ts`](../apps/web/src/middleware.ts).
+  The underlying smart contracts remain permissionless, published under their respective SPDX open-source licenses, and reachable on-chain regardless of jurisdiction; both layers are frontend access policies, not protocol-level restrictions. The EticaHub web platform itself is proprietary. See [`apps/web/src/lib/geoBlock.ts`](../apps/web/src/lib/geoBlock.ts), [`apps/web/src/lib/geoBlockServer.ts`](../apps/web/src/lib/geoBlockServer.ts), and [`apps/web/src/middleware.ts`](../apps/web/src/middleware.ts).
 - **Bridge risk.** USDC.e is only as good as the USDC locked on Ethereum and the single validator that attests to it. A compromised or offline validator could halt transfers or, at worst, mint unbacked USDC.e up to the 5,000 USDC / 24 h release cap before the guardian pauses. Hyperlane itself, Ethereum, and Circle's USDC are additional dependencies EticaHub does not control.
 - **Operator risk.** The keeper EOA (farm harvests, bridge fee loop, gas drops), the relayer and the validator are hot keys and can be compromised. The system is designed so that a keeper or relayer compromise cannot drain user funds — the worst case is failed or delayed redistribution/delivery, or loss of the keeper's own fee float — but operational degradation is possible.
 - **Oracle risk.** USD prices in the UI and the buy bot are derived from NonKYC's public API for ETI/USDT and EGAZ/USDT. A NonKYC outage or a manipulated quote would surface as wrong USD labels, not as wrong on-chain math (which is always denominated in the asset itself).
@@ -932,7 +932,7 @@ No. It is a Hyperlane warp route with a single EticaHub-run validator at launch,
 Nobody. The keeper claims them, pays relayer gas and gas drops, keeps a 500 USDC/USDC.e float and converts the rest to EGAZ that stays in the keeper to fund operations. The treasury receives none of it. See §16.3.
 
 **Where is the code?**
-[https://github.com/iamdexx/etica-hub](https://github.com/iamdexx/etica-hub) — monorepo, MIT-licensed.
+[https://github.com/iamdexx/etica-hub](https://github.com/iamdexx/etica-hub) — monorepo. On-chain smart contracts carry their respective open-source SPDX licenses (MIT, GPL-3.0, GPL-2.0-or-later, and others as marked in source). The EticaHub web platform and Etica Labs are proprietary under the EticaHub Proprietary License. See [`LICENSE`](../LICENSE) and [`NOTICE`](../NOTICE).
 
 ---
 

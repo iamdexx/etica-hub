@@ -41,9 +41,10 @@ export default function RestrictedPage({
             frontend is not available in these regions.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-white/70">
-            The underlying EticaHub smart contracts are open-source and
-            permissionless on the Etica network; this restriction is a
-            frontend access policy, not a protocol-level rule.
+            The underlying EticaHub smart contracts carry their respective
+            open-source SPDX licenses and remain permissionless on the Etica
+            network; this restriction is a frontend access policy, not a
+            protocol-level rule.
           </p>
         </div>
       </div>

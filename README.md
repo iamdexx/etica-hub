@@ -76,21 +76,30 @@ To run the frontend against a local anvil fork of Etica mainnet, see
 
 ## License
 
-This repository is **proprietary and source-available** under the
-[EticaHub Proprietary License v1.0](./LICENSE).
+First-party Etica Hub application code is **proprietary and
+source-available** under the [EticaHub Proprietary License v1.0](./LICENSE).
+That includes Etica Labs (`apps/labs-autopilot` and the Labs routes,
+engines, and UI in `apps/web`), the web frontend, API routes, backend
+workers, and proprietary branding and assets.
 
-- The source is published for inspection, security review, and public
-  audit. Sourcify verification, aggregator vetting, and community
-  scrutiny all work against the published source.
-- **No rights to use, run, fork, modify, or redistribute the Software
-  are granted by this License.** Any such use requires a separately
-  signed Commercial License from the EticaHub treasury.
+- The first-party source is published for inspection, security review,
+  and public audit. Sourcify verification, aggregator vetting, and
+  community scrutiny all work against the published source.
+- **No rights to use, run, fork, modify, or redistribute the proprietary
+  Software are granted by this License.** Any such use requires a
+  separately signed Commercial License from the EticaHub treasury.
+- Smart contracts under `packages/contracts/` and
+  `packages/trading-contracts/`, verified/Sourcify bundles, and
+  third-party or vendored components remain under their respective SPDX
+  headers and upstream licenses (GPL-3.0, GPL-2.0-or-later, AGPL-3.0,
+  MIT, and others). Those licenses take precedence for those files.
 - Commercial licensing inquiries: contact the EticaHub treasury at
   on-chain address `0xB2B4bC9d02970A55efF64C2D84c622c87967C19D` or via
   https://eticahub.com.
 
 See [`LICENSE`](./LICENSE) for the full terms, including the ethics
-conditions, trademark notice, and contribution assignment.
+conditions, trademark notice, and contribution assignment, and
+[`NOTICE`](./NOTICE) for third-party attributions.
 
 ## Initialized by Devin
 

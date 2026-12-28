@@ -2,6 +2,7 @@
   "name": "etica-hub",
   "version": "0.0.1",
   "private": true,
+  "license": "UNLICENSED",
   "description": "EticaHub \u2014 a unified dapp for the Etica mainnet: on-chain DEX, Ethereum bridge, and DeSci research hub.",
   "packageManager": "pnpm@9.15.1",
   "engines": {

@@ -251,7 +251,7 @@ export function MineWithUs() {
             <li><a className="underline" href={dl(DEB_FILE)}>Linux (.deb)</a> v{ver(DEB_FILE)}</li>
           </ul>
         </details>
-        <p className="text-xs text-white/45">Free, open source (apps/miner in the EticaHub repo), v{shownVersion}. Your system may ask once before the first run.</p>
+        <p className="text-xs text-white/45">Free to download (apps/miner). The EticaHub Miner app is proprietary; XMRig is GPL-3.0 and lolMiner is under its upstream license. v{shownVersion}. Your system may ask once before the first run.</p>
       </section>
 
       <section className="surface space-y-4 p-5 md:p-6" aria-labelledby="mine-pool">
