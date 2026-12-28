@@ -569,6 +569,25 @@ async function callModel(
   return Object.keys(answers).length > 0 ? answers : null;
 }
 
+/**
+ * Prefer the model's reported confidence. A label-only answer with no
+ * probabilities is treated as uncertain unless the API sent confidence,
+ * so a bare choice cannot skip the minConfidence heuristic gate.
+ */
+export function decisionConfidence(
+  answer: Pick<DecisionAnswer, 'confidence' | 'probabilities' | 'choice'> | undefined,
+  scoredConfidence: number,
+): number {
+  const reported = answer?.confidence;
+  if (typeof reported === 'number' && Number.isFinite(reported)) {
+    return Math.max(0, Math.min(1, reported));
+  }
+  if (answer?.probabilities && Object.keys(answer.probabilities).length > 0) {
+    return scoredConfidence;
+  }
+  return 0;
+}
+
 function firstChoiceQuestion<T extends string>(
   questions: Array<DecisionQuestion<T>>,
 ): ChoiceQuestion<T> | null {
@@ -637,7 +656,8 @@ export async function routeDecision<T extends string>(
         const answer = answers[choiceQ.id];
         const optionNames = choiceQ.options.map((option) => option.name);
         const scored = scoreChoice(optionNames, answer?.probabilities, answer?.choice ?? null);
-        if (scored.confidence < minConfidence) {
+        const confidence = decisionConfidence(answer, scored.confidence);
+        if (confidence < minConfidence) {
           return heuristicResult(req.questions, heuristicChoice);
         }
         return {
@@ -646,7 +666,7 @@ export async function routeDecision<T extends string>(
           answers,
           choice: scored.choice,
           scores: scored.scores,
-          confidence: scored.confidence,
+          confidence,
         };
       } catch {
         if (composed.signal.aborted) break;

@@ -4,6 +4,7 @@ import {
   DEFAULT_NVIDIA_DECISION_FALLBACK_MODEL,
   DEFAULT_NVIDIA_DECISION_MODEL,
   classifyLabsAutopilotRetry,
+  decisionConfidence,
   heuristicBridgeStuckTransfer,
   heuristicLabsAutopilotRetry,
   nvidiaDecisionFallbackModel,
@@ -272,6 +273,66 @@ describe('decision router API cascade and fallback', () => {
     expect(result.source).toBe('heuristic');
     expect(result.choice).toBe('operations');
     expect(result.model).toBeNull();
+  });
+
+  it('honours explicit model confidence and treats a label-only answer as uncertain', async () => {
+    expect(decisionConfidence({ choice: 'billing', confidence: 0.2 }, 1)).toBe(0.2);
+    expect(decisionConfidence({ choice: 'billing' }, 1)).toBe(0);
+    expect(decisionConfidence({ choice: 'billing', probabilities: { billing: 0.9, operations: 0.1 } }, 0.9)).toBe(0.9);
+
+    const lowConfidence = vi.fn(async () =>
+      jsonResponse({
+        model: DEFAULT_NVIDIA_DECISION_MODEL,
+        answers: { team: { type: 'choice', choice: 'billing', confidence: 0.2 } },
+      }),
+    );
+    const low = await routeDecision(
+      {
+        state: 'unclear',
+        questions: [
+          {
+            id: 'team',
+            type: 'choice',
+            question: 'Which team?',
+            options: [
+              { name: 'billing', description: 'Payments' },
+              { name: 'operations', description: 'Outages' },
+            ],
+          },
+        ],
+        fetchImpl: lowConfidence as unknown as typeof fetch,
+      },
+      'operations',
+    );
+    expect(low.source).toBe('heuristic');
+    expect(low.choice).toBe('operations');
+
+    const labelOnly = vi.fn(async () =>
+      jsonResponse({
+        model: DEFAULT_NVIDIA_DECISION_MODEL,
+        answers: { team: { type: 'choice', choice: 'billing' } },
+      }),
+    );
+    const bare = await routeDecision(
+      {
+        state: 'unclear',
+        questions: [
+          {
+            id: 'team',
+            type: 'choice',
+            question: 'Which team?',
+            options: [
+              { name: 'billing', description: 'Payments' },
+              { name: 'operations', description: 'Outages' },
+            ],
+          },
+        ],
+        fetchImpl: labelOnly as unknown as typeof fetch,
+      },
+      'operations',
+    );
+    expect(bare.source).toBe('heuristic');
+    expect(bare.choice).toBe('operations');
   });
 
   it('falls back to the heuristic when the winning score is below the confidence floor', async () => {
