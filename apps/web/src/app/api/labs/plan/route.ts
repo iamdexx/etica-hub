@@ -7,6 +7,7 @@ import {
   NVIDIA_MODEL_PRIMARY,
   hasNvidiaKey,
 } from '@/lib/labs/nvidia';
+import { selectEnginesForPlanner } from '@/lib/labs/engines/select';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -267,7 +268,13 @@ export async function POST(req: NextRequest): Promise<Response> {
         const plan = tryParsePlan(result.content);
         if (plan) {
           return json(
-            { plan, references, provider: 'nvidia', model: result.model },
+            {
+              plan,
+              references,
+              provider: 'nvidia',
+              model: result.model,
+              engines: selectEnginesForPlanner(prompt),
+            },
             { headers: limit.headers },
           );
         }
