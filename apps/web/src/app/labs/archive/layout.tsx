@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
 
+import { labsOgImages } from '@/lib/labs/thumbnail-gen';
+
+const ARCHIVE_OG_ALT = 'EticaHub Labs research archive';
+
 export const metadata: Metadata = {
   title: 'Research Archive',
   description:
@@ -10,6 +14,14 @@ export const metadata: Metadata = {
       'application/atom+xml': [{ url: '/labs/feed.xml', title: 'EticaHub Labs discoveries' }],
       'application/feed+json': [{ url: '/labs/feed.json', title: 'EticaHub Labs discoveries' }],
     },
+  },
+  openGraph: {
+    title: ARCHIVE_OG_ALT,
+    images: labsOgImages({ page: 'archive' }, ARCHIVE_OG_ALT),
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: [labsOgImages({ page: 'archive' }, ARCHIVE_OG_ALT)[0]!.url],
   },
 };
 
