@@ -160,7 +160,7 @@ export default async function TokensPage() {
             return (
               <div key={row.symbol} className="grid grid-cols-[0.8fr_1fr_0.8fr] gap-3 px-4 py-4 text-sm md:grid-cols-[0.7fr_1fr_0.9fr_0.7fr_0.7fr_0.6fr] md:items-center">
                 <div>
-                  <Link href={href} className="font-semibold text-brand-accent hover:underline">{row.symbol}</Link>
+                  <Link href={href} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 font-semibold text-brand-accent hover:underline">{row.symbol}</Link>
                   <div className="mt-1 text-[11px] text-white/40">{row.type}</div>
                 </div>
                 <div>
@@ -169,7 +169,7 @@ export default async function TokensPage() {
                 </div>
                 <div className="hidden font-mono text-xs text-white/55 md:block">
                   {row.address ? (
-                    <Link href={href} className="hover:text-brand-accent hover:underline">{shortAddress(row.address)}</Link>
+                    <Link href={href} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 hover:text-brand-accent hover:underline">{shortAddress(row.address)}</Link>
                   ) : (
                     <span className="text-white/35">native · no contract</span>
                   )}

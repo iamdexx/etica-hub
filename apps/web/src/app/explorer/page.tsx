@@ -118,13 +118,13 @@ export default async function ExplorerHome({ searchParams }: ExplorerHomeProps) 
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-xs">
-              <Link href="/explorer/pairs" className="btn-tone px-3.5 py-1.5 text-xs">
+              <Link href="/explorer/pairs" className="btn-tone min-h-[44px] px-3.5 py-1.5 text-xs">
                 Pairs
               </Link>
-              <Link href="/explorer/deploy" className="btn-primary px-3.5 py-1.5 text-xs">
+              <Link href="/explorer/deploy" className="btn-primary min-h-[44px] px-3.5 py-1.5 text-xs">
                 Deploy Contract
               </Link>
-              <Link href="/explorer/verify" className="btn-ghost px-3.5 py-1.5 text-xs">
+              <Link href="/explorer/verify" className="btn-ghost min-h-[44px] px-3.5 py-1.5 text-xs">
                 Verify Contract
               </Link>
             </div>
@@ -158,7 +158,7 @@ export default async function ExplorerHome({ searchParams }: ExplorerHomeProps) 
             <Link
               key={item.href}
               href={item.href}
-              className="shrink-0 rounded-full px-3 py-1.5 text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3.5 py-1.5 text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white"
             >
               {item.label}
             </Link>

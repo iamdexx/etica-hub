@@ -61,7 +61,7 @@ export default async function BlocksPage() {
           {blocks.filter(Boolean).map((block) => (
             <div key={block!.hash} className="grid grid-cols-[1fr_1fr_0.7fr] gap-3 px-4 py-3 text-sm md:grid-cols-[0.8fr_1fr_1.2fr_0.7fr_0.8fr] md:items-center">
               <div>
-                <Link href={`/explorer/block/${block!.number}`} className="font-mono text-brand-accent hover:underline">
+                <Link href={`/explorer/block/${block!.number}`} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 font-mono text-brand-accent hover:underline">
                   #{block!.number.toString()}
                 </Link>
                 <div className="mt-1 font-mono text-[10px] text-white/35">{shortHash(block!.hash ?? '0x')}</div>
@@ -71,7 +71,7 @@ export default async function BlocksPage() {
                 <div className="mt-1 hidden text-white/35 sm:block">{formatTimestamp(block!.timestamp)}</div>
               </div>
               <div className="hidden text-xs text-white/60 md:block">
-                <Link href={`/explorer/address/${block!.miner}`} className="font-mono hover:text-white hover:underline">
+                <Link href={`/explorer/address/${block!.miner}`} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 font-mono hover:text-white hover:underline">
                   {addressLabel(block!.miner) ?? shortAddress(block!.miner, 6)}
                 </Link>
               </div>

@@ -92,19 +92,19 @@ export default async function TransactionsPage() {
             {txs.map((tx) => (
               <div key={tx.hash} className="grid grid-cols-[1fr_0.7fr_0.8fr] gap-3 px-4 py-3 text-xs md:grid-cols-[1fr_0.7fr_1fr_1fr_0.8fr_0.7fr] md:items-center">
                 <div>
-                  <Link href={`/explorer/tx/${tx.hash}`} className="font-mono text-brand-accent hover:underline">
+                  <Link href={`/explorer/tx/${tx.hash}`} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 font-mono text-brand-accent hover:underline">
                     {shortHash(tx.hash)}
                   </Link>
                   <div className="mt-1 hidden text-[10px] text-white/35 sm:block">{formatTimestamp(tx.timestamp)}</div>
                 </div>
                 <div>
-                  <Link href={`/explorer/block/${tx.blockNumber}`} className="font-mono text-white/70 hover:text-white hover:underline">
+                  <Link href={`/explorer/block/${tx.blockNumber}`} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 font-mono text-white/70 hover:text-white hover:underline">
                     #{tx.blockNumber.toString()}
                   </Link>
                 </div>
                 <div className="hidden md:block">
                   {tx.from ? (
-                    <Link href={`/explorer/address/${tx.from}`} className="font-mono text-white/70 hover:text-white hover:underline">
+                    <Link href={`/explorer/address/${tx.from}`} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 font-mono text-white/70 hover:text-white hover:underline">
                       {addressLabel(tx.from) ?? shortAddress(tx.from)}
                     </Link>
                   ) : (
@@ -113,7 +113,7 @@ export default async function TransactionsPage() {
                 </div>
                 <div className="hidden md:block">
                   {tx.to ? (
-                    <Link href={`/explorer/address/${tx.to}`} className="font-mono text-white/70 hover:text-white hover:underline">
+                    <Link href={`/explorer/address/${tx.to}`} className="inline-block -mx-1.5 -my-1 px-1.5 py-1 font-mono text-white/70 hover:text-white hover:underline">
                       {addressLabel(tx.to) ?? shortAddress(tx.to)}
                     </Link>
                   ) : (

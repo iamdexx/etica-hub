@@ -69,13 +69,13 @@ export default function LabsGoalsPage(): JSX.Element {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/labs"
-            className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/85 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white/85 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
           >
             + Create a goal
           </Link>
           <Link
             href="/labs/moderation"
-            className="rounded-full border border-white/[0.07] bg-transparent px-4 py-2 text-sm font-medium text-white/65 transition-colors hover:border-white/20 hover:text-white"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-white/[0.07] bg-transparent px-4 py-2 text-sm font-medium text-white/65 transition-colors hover:border-white/20 hover:text-white"
           >
             Moderation log
           </Link>
