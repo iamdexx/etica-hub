@@ -369,7 +369,7 @@ export function DeployBridgeCard() {
           label="Validator"
           value={validator}
           onChange={setValidator}
-          help="Address of the validator key generated on the agent droplet (/root/eticahub-keys/validator.env)."
+          help="Address of the validator key generated on the agent host, never committed to the repo."
         />
         <AddressInput
           label="Guardian"

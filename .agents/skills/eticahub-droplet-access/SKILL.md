@@ -12,7 +12,7 @@ user for SSH access, a root password, or a DigitalOcean token — use these:
 | --- | --- |
 | `ETICAHUB_DROPLET_IP` | public IPv4 of droplet `eticahub-1` (tor1, 2 vCPU / 4 GB, Ubuntu 24.04 + Docker) |
 | `ETICAHUB_DROPLET_SSH_KEY` | ed25519 private key authorised for `root@` on that droplet |
-| `ETICAHUB_DO_API_TOKEN` | DigitalOcean PAT `devin-eticahub` (full access, no expiry) |
+| `ETICAHUB_DO_API_TOKEN` | DigitalOcean personal access token for droplet and firewall API calls. Use a fine-grained/scoped token with an explicit expiry (for example 90 days), limited to the droplet and firewall permissions this runbook needs. |
 
 ## Connect
 
@@ -42,6 +42,19 @@ curl -s -H "Authorization: Bearer $ETICAHUB_DO_API_TOKEN" https://api.digitaloce
 
 If the IP ever changes (droplet rebuilt), update `ETICAHUB_DROPLET_IP` with `suggest_save_secret`
 and re-run `infra/droplet/bootstrap.sh` on the new box — never create a per-session SSH key again.
+
+## Token scope and rotation
+
+Replace any broad or non-expiring DigitalOcean token with a fine-grained/scoped personal access
+token:
+
+1. In DigitalOcean, create a scoped token limited strictly to the required droplet and firewall
+   permissions, with an explicit expiry (for example 90 days).
+2. Revoke the previous broad or non-expiring token in DigitalOcean.
+3. Update `ETICAHUB_DO_API_TOKEN` in GitHub organization secrets.
+
+Rotate the token in DigitalOcean before it expires, then update the same GitHub organization
+secret. Never commit the token or paste it into issues, pull requests, or chat.
 
 ## What runs where
 

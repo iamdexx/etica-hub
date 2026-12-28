@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://104.248.193.164";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 /**
  * Upstream indexer rows are loosely typed and mix camelCase / lowercase
@@ -107,6 +107,7 @@ export async function fetchAPI<T = unknown>(
   path: string,
   params?: Record<string, string>,
 ): Promise<T> {
+  if (!API_BASE) throw new Error("NEXT_PUBLIC_API_URL is not set");
   const url = new URL(`${API_BASE}${path}`);
   if (params) {
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));

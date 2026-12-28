@@ -6,10 +6,7 @@
  */
 import 'server-only';
 
-const HUB_API_URL = (process.env.EXPLORER_HUB_API_URL ?? 'http://104.248.193.164/hub').replace(
-  /\/$/,
-  '',
-);
+const HUB_API_URL = (process.env.EXPLORER_HUB_API_URL ?? '').replace(/\/$/, '');
 const TIMEOUT_MS = 6_000;
 
 export interface HubTx {
@@ -41,6 +38,7 @@ interface Envelope<T> {
 }
 
 export async function hubQuery<T>(params: Record<string, string>): Promise<Envelope<T> | null> {
+  if (!HUB_API_URL) return null;
   const url = `${HUB_API_URL}/api?${new URLSearchParams(params).toString()}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
