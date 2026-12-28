@@ -1,16 +1,49 @@
 /**
  * Nvidia NIM LLM client for EticaHub web API routes.
  *
- * Nvidia NIM LLM client — uses Nvidia Nemotron 3 Ultra 550B
- * via the OpenAI-compatible NIM endpoint. Single key, retry + backoff.
+ * OpenAI-compatible chat completions against integrate.api.nvidia.com.
+ * Retry + backoff on a single key, then a distinct fallback model.
  *
  * Env: NVIDIA_API_KEY (shared with ESMFold).
+ * Optional model overrides (no code deploy): NVIDIA_MODEL_PRIMARY,
+ * NVIDIA_MODEL_FALLBACK.
  */
 
 const NVIDIA_CHAT_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 
-export const NVIDIA_MODEL_PRIMARY = 'nvidia/nemotron-3-ultra-550b-a55b';
-export const NVIDIA_MODEL_FALLBACK = 'nvidia/nemotron-3-ultra-550b-a55b';
+/**
+ * Live hosted Nemotron defaults (catalog-checked Dec 2026).
+ *
+ * BioNeMo / biology / safety models remain available on the same NVIDIA
+ * key for future Labs engine registry work: Boltz-2, RFD4-Proteina,
+ * ProteinMPNN, RFdiffusion, Evo2, and NeMo Guardrails / safety-guard
+ * models. This client only selects chat LLMs.
+ */
+export const DEFAULT_NVIDIA_MODEL_PRIMARY = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+export const DEFAULT_NVIDIA_MODEL_FALLBACK = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+
+function readModelEnv(name: 'NVIDIA_MODEL_PRIMARY' | 'NVIDIA_MODEL_FALLBACK', fallback: string): string {
+  const override = process.env[name]?.trim();
+  return override || fallback;
+}
+
+/** Strong reasoning / agentic Nemotron. Override with NVIDIA_MODEL_PRIMARY. */
+export function nvidiaModelPrimary(): string {
+  return readModelEnv('NVIDIA_MODEL_PRIMARY', DEFAULT_NVIDIA_MODEL_PRIMARY);
+}
+
+/** Cheaper / faster Nemotron. Override with NVIDIA_MODEL_FALLBACK. */
+export function nvidiaModelFallback(): string {
+  return readModelEnv('NVIDIA_MODEL_FALLBACK', DEFAULT_NVIDIA_MODEL_FALLBACK);
+}
+
+/**
+ * Snapshot of the current primary/fallback slugs. Prefer
+ * {@link nvidiaModelPrimary} / {@link nvidiaModelFallback} when the value
+ * must reflect env overrides after module load.
+ */
+export const NVIDIA_MODEL_PRIMARY = nvidiaModelPrimary();
+export const NVIDIA_MODEL_FALLBACK = nvidiaModelFallback();
 
 export interface NvidiaMessage {
   role: 'system' | 'user' | 'assistant';
@@ -73,6 +106,40 @@ function backoffMs(attempt: number): number {
 
 function isRetryableStatus(status: number): boolean {
   return status === 429 || status === 408 || (status >= 500 && status < 600);
+}
+
+function isModelUnavailable(status: number, detail: string): boolean {
+  if (status === 404) return true;
+  const text = detail.toLowerCase();
+  return (
+    text.includes('function not found') ||
+    text.includes('not found for account') ||
+    text.includes('degraded function')
+  );
+}
+
+function uniqueModels(models: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of models) {
+    const model = raw?.trim();
+    if (!model || seen.has(model)) continue;
+    seen.add(model);
+    out.push(model);
+  }
+  return out;
+}
+
+/**
+ * Build the model cascade. An explicit `models` array is honoured first;
+ * the env/default fallback is appended when it is not already present so a
+ * 404 on the primary still reaches a distinct live model.
+ */
+export function resolveNvidiaModelChain(requested?: string[]): string[] {
+  const primary = nvidiaModelPrimary();
+  const fallback = nvidiaModelFallback();
+  const base = requested && requested.length > 0 ? requested : [primary];
+  return uniqueModels([...base, fallback]);
 }
 
 async function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -140,7 +207,7 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
   if (keys.length === 0) {
     throw new NvidiaError('No Nvidia API key configured (NVIDIA_API_KEY).', { attempts: 0 });
   }
-  const model = req.models && req.models.length > 0 ? req.models[0]! : NVIDIA_MODEL_PRIMARY;
+  const models = resolveNvidiaModelChain(req.models);
   const timeoutMs = req.timeoutMs ?? 22_000;
   const maxRetries = Math.max(1, req.maxRetriesPerKey ?? 4);
   const composed = composeSignal(req.signal, timeoutMs);
@@ -151,32 +218,40 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
   let lastDetail = '';
 
   try {
-    const jsonPasses = req.jsonMode ? [true, false] : [false];
-    for (const useJsonMode of jsonPasses) {
-      for (let attempt = 0; attempt < maxRetries; attempt++) {
-        attempts++;
-        try {
-          const r = await callOnce(apiKey, model, req, useJsonMode, composed.signal);
-          if (r.ok) {
-            if (r.content) return { content: r.content, model, keyIndex: 0, attempts };
-            lastStatus = 200;
-            lastDetail = 'empty content';
-          } else {
-            lastStatus = r.status;
-            lastDetail = r.detail;
-            if (!isRetryableStatus(r.status)) break;
+    for (const model of models) {
+      const jsonPasses = req.jsonMode ? [true, false] : [false];
+      let skipModel = false;
+      for (const useJsonMode of jsonPasses) {
+        if (skipModel) break;
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+          attempts++;
+          try {
+            const r = await callOnce(apiKey, model, req, useJsonMode, composed.signal);
+            if (r.ok) {
+              if (r.content) return { content: r.content, model, keyIndex: 0, attempts };
+              lastStatus = 200;
+              lastDetail = 'empty content';
+            } else {
+              lastStatus = r.status;
+              lastDetail = r.detail;
+              if (isModelUnavailable(r.status, r.detail)) {
+                skipModel = true;
+                break;
+              }
+              if (!isRetryableStatus(r.status)) break;
+            }
+          } catch (err) {
+            if (composed.signal.aborted) {
+              throw new NvidiaError('Nvidia LLM request timed out.', { status: 408, detail: lastDetail, attempts });
+            }
+            lastStatus = 0;
+            lastDetail = err instanceof Error ? err.message : String(err);
           }
-        } catch (err) {
-          if (composed.signal.aborted) {
-            throw new NvidiaError('Nvidia LLM request timed out.', { status: 408, detail: lastDetail, attempts });
-          }
-          lastStatus = 0;
-          lastDetail = err instanceof Error ? err.message : String(err);
-        }
-        if (attempt < maxRetries - 1) {
-          await sleep(backoffMs(attempt), composed.signal);
-          if (composed.signal.aborted) {
-            throw new NvidiaError('Nvidia LLM request timed out.', { status: 408, detail: lastDetail, attempts });
+          if (attempt < maxRetries - 1) {
+            await sleep(backoffMs(attempt), composed.signal);
+            if (composed.signal.aborted) {
+              throw new NvidiaError('Nvidia LLM request timed out.', { status: 408, detail: lastDetail, attempts });
+            }
           }
         }
       }

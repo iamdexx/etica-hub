@@ -12,8 +12,8 @@
 import {
   nvidiaChat,
   NvidiaLLMError,
-  NVIDIA_MODEL_PRIMARY,
-  NVIDIA_MODEL_FALLBACK,
+  nvidiaModelPrimary,
+  nvidiaModelFallback,
   hasLLMProxy,
 } from '../nvidia';
 
@@ -592,12 +592,14 @@ export async function generatePlan(
   }
   const userContent = userParts.join('\n\n');
 
-  // The 550B narration switch is stochastic — even with the directive split
-  // out, a minority of samples still ramble and truncate. Three independent
-  // attempts (the model id is identical; the duplication just buys extra
-  // samples) plus the salvage parser make an unparseable plan very unlikely.
+  // The narration switch is stochastic — even with the directive split
+  // out, a minority of samples still ramble and truncate. Independent
+  // attempts across the primary and fallback models plus the salvage
+  // parser make an unparseable plan very unlikely.
   let lastErr = '';
-  const models = [NVIDIA_MODEL_PRIMARY, NVIDIA_MODEL_FALLBACK, NVIDIA_MODEL_PRIMARY];
+  const primary = nvidiaModelPrimary();
+  const fallback = nvidiaModelFallback();
+  const models = primary === fallback ? [primary, primary] : [primary, fallback, primary];
   for (const [attempt, model] of models.entries()) {
     try {
       const result = await nvidiaChat({
