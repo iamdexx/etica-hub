@@ -91,6 +91,9 @@ jobs:
       - name: Test web
         run: pnpm --filter @etica-hub/web test
 
+      - name: Test labs-autopilot
+        run: pnpm --filter @etica-hub/labs-autopilot test
+
       - name: Build indexer
         run: pnpm --filter @etica-hub/indexer build
 

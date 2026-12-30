@@ -32,7 +32,20 @@ interface LLMRequestBody {
   timeoutMs?: number;
 }
 
+function jsonError(error: string, status: number, extra?: Record<string, unknown>): Response {
+  return Response.json({ ok: false, error, status, ...extra }, { status });
+}
+
 export async function POST(req: NextRequest): Promise<Response> {
+  try {
+    return await handleLlmPost(req);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return jsonError(message || 'LLM proxy crashed', 502);
+  }
+}
+
+async function handleLlmPost(req: NextRequest): Promise<Response> {
   const auth = requireWorkerAuth(req);
   if (!auth.ok) return Response.json(auth.body, { status: auth.status });
 
