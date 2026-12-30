@@ -9,7 +9,8 @@
     "worker:tick": "tsx src/worker.ts",
     "build": "tsc -p tsconfig.json",
     "lint": "echo 'no lint'",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@etica-hub/shared": "workspace:*",

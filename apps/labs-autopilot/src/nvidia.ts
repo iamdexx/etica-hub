@@ -25,6 +25,12 @@
 export const DEFAULT_NVIDIA_MODEL_PRIMARY = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 export const DEFAULT_NVIDIA_MODEL_FALLBACK = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 
+export const NVIDIA_CATALOG_CHAT_FALLBACKS = [
+  DEFAULT_NVIDIA_MODEL_FALLBACK,
+  'nvidia/nemotron-3.5-bolt-e4b',
+  DEFAULT_NVIDIA_MODEL_PRIMARY,
+] as const;
+
 function readModelEnv(name: 'NVIDIA_MODEL_PRIMARY' | 'NVIDIA_MODEL_FALLBACK', fallback: string): string {
   const override = process.env[name]?.trim();
   return override || fallback;
@@ -108,7 +114,7 @@ export function resolveNvidiaModelChain(requested?: string[]): string[] {
   const primary = nvidiaModelPrimary();
   const fallback = nvidiaModelFallback();
   const base = requested && requested.length > 0 ? requested : [primary];
-  return uniqueModels([...base, fallback]);
+  return uniqueModels([...base, fallback, ...NVIDIA_CATALOG_CHAT_FALLBACKS]);
 }
 
 function isModelUnavailable(status: number, detail: string): boolean {
@@ -121,13 +127,57 @@ function isModelUnavailable(status: number, detail: string): boolean {
   );
 }
 
+export function looksLikeHtml(text: string): boolean {
+  const head = text.trimStart().slice(0, 32).toLowerCase();
+  return head.startsWith('<!doctype') || head.startsWith('<html');
+}
+
+function clipDetail(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().slice(0, 240);
+}
+
+type ProxyPayload = {
+  ok?: boolean;
+  content?: string;
+  model?: string;
+  attempts?: number;
+  error?: string;
+  status?: number;
+};
+
+export function parseProxyBody(
+  raw: string,
+  httpStatus: number,
+): { ok: true; data: ProxyPayload } | { ok: false; status: number; error: string } {
+  if (looksLikeHtml(raw)) {
+    return {
+      ok: false,
+      status: httpStatus || 502,
+      error: `LLM proxy returned HTML HTTP ${httpStatus || 502}`,
+    };
+  }
+  try {
+    const data = JSON.parse(raw) as ProxyPayload;
+    return { ok: true, data };
+  } catch {
+    return {
+      ok: false,
+      status: httpStatus || 502,
+      error: `LLM proxy returned non-JSON HTTP ${httpStatus || 502}: ${clipDetail(raw)}`,
+    };
+  }
+}
+
 // ─── Rate limiting ───
 // Nvidia LLM (integrate.api.nvidia.com) is capped at 40 RPM. A 1.6s gap
 // holds us at ~37.5 RPM, leaving headroom so timing jitter can't push us
 // over the limit. The worker runs as a single process (the workflow's
 // concurrency group prevents overlapping ticks), so this module-level
 // pacing globally bounds the LLM request rate.
-const MIN_INTERVAL_MS = 1600;
+function minIntervalMs(): number {
+  const raw = Number(process.env.NVIDIA_LLM_MIN_INTERVAL_MS ?? '1600');
+  return Number.isFinite(raw) ? Math.max(0, raw) : 1600;
+}
 
 // Serialize the gate through a promise chain so that even concurrent
 // callers (e.g. Promise.all of several LLM calls) are spaced apart and
@@ -138,15 +188,19 @@ function enforceRateLimit(): Promise<void> {
   const prev = gate;
   gate = (async () => {
     await prev;
-    await new Promise((r) => setTimeout(r, MIN_INTERVAL_MS));
+    const wait = minIntervalMs();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   })();
   return prev;
 }
 
-// ─── Proxy-based nvidiaChat ───
+function proxyBaseUrl(): string {
+  return (process.env.LABS_AUTOPILOT_BASE_URL ?? 'https://eticahub.com').replace(/\/$/, '');
+}
 
-const BASE_URL = (process.env.LABS_AUTOPILOT_BASE_URL ?? 'https://eticahub.com').replace(/\/$/, '');
-const TOKEN = process.env.LABS_AUTOPILOT_TOKEN || '';
+function proxyToken(): string {
+  return process.env.LABS_AUTOPILOT_TOKEN || '';
+}
 
 /**
  * True when the worker can reach the LLM proxy (LABS_AUTOPILOT_TOKEN set).
@@ -154,11 +208,12 @@ const TOKEN = process.env.LABS_AUTOPILOT_TOKEN || '';
  * actual Nvidia LLM credentials live server-side on the Vercel proxy.
  */
 export function hasLLMProxy(): boolean {
-  return TOKEN.length > 0;
+  return proxyToken().length > 0;
 }
 
 export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResult> {
-  if (!TOKEN) {
+  const token = proxyToken();
+  if (!token) {
     throw new NvidiaLLMError('LABS_AUTOPILOT_TOKEN not set — cannot proxy LLM calls.', { attempts: 0 });
   }
 
@@ -190,11 +245,12 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
       }
 
       try {
-        const res = await fetch(`${BASE_URL}/api/labs/llm`, {
+        const res = await fetch(`${proxyBaseUrl()}/api/labs/llm`, {
           method: 'POST',
           headers: {
-            'x-labs-worker-token': TOKEN,
+            'x-labs-worker-token': token,
             'content-type': 'application/json',
+            accept: 'application/json',
           },
           body: JSON.stringify({
             messages: req.messages,
@@ -207,15 +263,17 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
           signal: ctrl.signal,
         });
 
-        const data = (await res.json()) as {
-          ok: boolean;
-          content?: string;
-          model?: string;
-          attempts?: number;
-          error?: string;
-          status?: number;
-        };
+        const raw = await res.text();
+        const parsed = parseProxyBody(raw, res.status);
+        if (!parsed.ok) {
+          lastError = parsed.error;
+          lastStatus = parsed.status;
+          // HTML 502/504 pages come from the gateway when the function hangs.
+          // Retrying the same slug burns the tick budget; try the next model.
+          break;
+        }
 
+        const data = parsed.data;
         if (data.ok && data.content) {
           return {
             content: data.content,
@@ -260,7 +318,7 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
   }
 
   throw new NvidiaLLMError(`Nvidia LLM proxy failed: ${lastError}`, {
-    status: 502,
+    status: lastStatus || 502,
     detail: lastError,
     attempts,
   });

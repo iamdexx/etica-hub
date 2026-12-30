@@ -738,7 +738,7 @@ async function buildCandidateResult(
   };
 }
 
-async function runJob(job: LabsJob): Promise<void> {
+async function runJob(job: LabsJob): Promise<boolean> {
   log(`run job ${job.id} (prompt: ${job.prompt.slice(0, 80)}…)`);
 
   const events: LabsJobEvent[] = [];
@@ -825,7 +825,7 @@ async function runJob(job: LabsJob): Promise<void> {
       iterationsDelta: 0,
     });
     if (job.goalId) await touchGoal(job.goalId, false);
-    return;
+    return false;
   }
 
   events.push({
@@ -1139,6 +1139,7 @@ async function runJob(job: LabsJob): Promise<void> {
   }
 
   log(`done job ${job.id} — ${allCandidates.length} candidates`);
+  return true;
 }
 
 async function main(): Promise<void> {
@@ -1204,6 +1205,8 @@ async function main(): Promise<void> {
 
   const tickStart = Date.now();
   let processed = 0;
+  let succeeded = 0;
+  let failed = 0;
   let reserveMs = JOB_RESERVE_MS;
   for (let i = 0; i < MAX_JOBS_PER_TICK; i++) {
     const elapsed = Date.now() - tickStart;
@@ -1309,8 +1312,10 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, INTER_JOB_COOLDOWN_MS));
     }
     try {
-      await runJob(job);
+      const ok = await runJob(job);
       processed += 1;
+      if (ok) succeeded += 1;
+      else failed += 1;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`Job ${job.id} crashed:`, msg);
@@ -1323,14 +1328,18 @@ async function main(): Promise<void> {
         console.error('Could not mark job errored:', updateErr);
       }
       if (job.goalId) await touchGoal(job.goalId, false);
-      // The job is already recorded as `error` (visible on the dashboard and
-      // auto-requeued up to 3×). A single crashed job must not fail the whole
-      // workflow run — that emails the repo owner on every tick. Keep
-      // processing the rest of the batch and exit the tick cleanly.
+      processed += 1;
+      failed += 1;
     }
     reserveMs = Math.max(reserveMs, Date.now() - jobStart);
   }
-  log(`tick end; processed ${processed} job(s)`);
+  log(`tick end; processed ${processed} job(s), succeeded ${succeeded}, failed ${failed}`);
+  if (processed > 0 && succeeded === 0) {
+    console.error(
+      `tick failed: ${failed} job(s) errored and none completed. Planner/LLM failures must not report workflow success.`,
+    );
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {
