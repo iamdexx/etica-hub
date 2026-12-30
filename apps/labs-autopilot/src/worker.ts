@@ -1236,7 +1236,7 @@ async function main(): Promise<void> {
       // tick, turning a momentary blip into alert spam. The job stays
       // pending and the next dispatch retries, so exit the tick cleanly.
       log(`pop failed (transient — exiting tick cleanly, will retry next dispatch): ${err instanceof Error ? err.message : err}`);
-      return;
+      break;
     }
     if (!job) {
       log('queue empty — requesting auto-seed from server');

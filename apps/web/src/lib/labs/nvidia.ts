@@ -193,11 +193,12 @@ function clipDetail(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 400);
 }
 
-function messageContent(payload: unknown): string {
+function messageContent(payload: unknown, trim = true): string {
   if (!payload || typeof payload !== 'object') return '';
   const choices = (payload as { choices?: Array<{ message?: { content?: unknown }; delta?: { content?: unknown } }> }).choices;
   const message = choices?.[0]?.message?.content ?? choices?.[0]?.delta?.content;
-  return typeof message === 'string' ? message.trim() : '';
+  if (typeof message !== 'string') return '';
+  return trim ? message.trim() : message;
 }
 
 /** Parse a JSON chat completion or an SSE stream into assistant text. */
@@ -212,7 +213,7 @@ export function parseNvidiaChatContent(raw: string): string {
       const data = trimmed.slice(5).trim();
       if (!data || data === '[DONE]') continue;
       try {
-        assembled += messageContent(JSON.parse(data));
+        assembled += messageContent(JSON.parse(data), false);
       } catch {
         // Skip malformed SSE chunks; later chunks may still complete.
       }
@@ -371,8 +372,12 @@ export async function nvidiaChat(req: NvidiaChatRequest): Promise<NvidiaChatResu
       const modelsLeft = models.length - modelIndex;
       // Leave room for a later catalog model if this slug hangs until the
       // gateway would otherwise return HTML to the worker.
+      const reservedForFallbacksMs =
+        modelsLeft > 1 ? Math.min(30_000, Math.floor(remainingMs / 2)) : 0;
       const modelBudgetMs =
-        modelsLeft > 1 ? Math.min(remainingMs, Math.max(30_000, Math.min(timeoutMs, 120_000))) : remainingMs;
+        modelsLeft > 1
+          ? Math.min(remainingMs - reservedForFallbacksMs, 120_000)
+          : remainingMs;
       const modelSignal = composeSignal(composed.signal, modelBudgetMs);
       const jsonPasses = req.jsonMode ? [true, false] : [false];
       let skipModel = false;

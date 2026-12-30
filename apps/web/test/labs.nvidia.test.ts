@@ -134,6 +134,39 @@ describe('labs nvidia model selection', () => {
     expect(new Set(calledModels).size).toBe(2);
   });
 
+  it('reserves time for a catalog fallback when the primary hangs', async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { model?: string };
+      if (body.model === DEFAULT_NVIDIA_MODEL_PRIMARY) {
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(resolve, 4_000);
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(timer);
+              reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+            },
+            { once: true },
+          );
+        });
+        return chatOk('too-late');
+      }
+      if (body.model === DEFAULT_NVIDIA_MODEL_FALLBACK) return chatOk('fallback-after-hang');
+      return new Response('unexpected model', { status: 500 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await nvidiaChat({
+      models: [DEFAULT_NVIDIA_MODEL_PRIMARY],
+      messages: [{ role: 'user', content: 'plan' }],
+      maxRetriesPerKey: 1,
+      timeoutMs: 5_000,
+    });
+
+    expect(result.content).toBe('fallback-after-hang');
+    expect(result.model).toBe(DEFAULT_NVIDIA_MODEL_FALLBACK);
+  });
+
   it('falls back after an HTML 502 from the upstream chat API', async () => {
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '{}')) as { model?: string };
@@ -161,6 +194,15 @@ describe('labs nvidia model selection', () => {
       'data: [DONE]',
     ].join('\n');
     expect(parseNvidiaChatContent(sse)).toBe('{"hypothesis":"ok"}');
+  });
+
+  it('preserves spaces across SSE content deltas', () => {
+    const sse = [
+      'data: {"choices":[{"delta":{"content":"hello "}}]}',
+      'data: {"choices":[{"delta":{"content":"world"}}]}',
+      'data: [DONE]',
+    ].join('\n');
+    expect(parseNvidiaChatContent(sse)).toBe('hello world');
   });
 
   it('does not retry the same slug twice when primary and fallback match', async () => {
