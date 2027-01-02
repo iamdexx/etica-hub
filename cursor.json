@@ -1,10 +1,10 @@
 {
-  "lastBlock": 11440503,
+  "lastBlock": 11445503,
   "chainId": 61803,
-  "updatedAt": "2027-01-01T20:00:52.298Z",
-  "runs": 239,
+  "updatedAt": "2027-01-02T01:11:24.842Z",
+  "runs": 240,
   "cumulative": {
-    "transfers": 154366,
+    "transfers": 154888,
     "syncs": 7861
   }
 }
